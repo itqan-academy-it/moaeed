@@ -107,10 +107,17 @@ export function changeRoom(id, name) {
   return result(request.eq('id', id).select('id').single())
 }
 
-const teacherFields = 'id,name,time_zone,telegram_linked_at,telegram_invite_expires_at'
+const teacherFields = 'id,name,time_zone,alerts_enabled,telegram_linked_at,telegram_invite_expires_at'
 
-export function addTimeZone(label, offsetMinutes) {
-  return result(supabase.from('time_zones').insert({ label, utc_offset_minutes: offsetMinutes }).select('id').single())
+export function saveTimeZone({ id, label, offsetMinutes, ianaName }) {
+  const table = supabase.from('time_zones')
+  const fields = { label, utc_offset_minutes: offsetMinutes, iana_name: ianaName }
+  const request = id ? table.update(fields).eq('id', id) : table.insert(fields)
+  return result(request.select('id').single())
+}
+
+export function deleteTimeZone(id) {
+  return result(supabase.from('time_zones').delete().eq('id', id).select('id').single())
 }
 
 export async function readTeachers() {
@@ -124,9 +131,9 @@ export async function readTeachers() {
   }
 }
 
-export function saveTeacher(name, timeZone, id) {
+export function saveTeacher({ id, name, timeZone, alertsEnabled }) {
   const table = supabase.from('teachers')
-  const fields = { name, time_zone: timeZone }
+  const fields = { name, time_zone: timeZone, alerts_enabled: alertsEnabled }
   const request = id ? table.update(fields).eq('id', id) : table.insert(fields)
   return result(request.select(teacherFields).single())
 }

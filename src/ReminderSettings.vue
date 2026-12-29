@@ -53,7 +53,7 @@ onMounted(loadSettings)
 <template>
   <section class="reminder-settings" aria-labelledby="reminder-heading">
     <h3 id="reminder-heading">تنبيهات المعلّمين</h3>
-    <p class="date-secondary">يتلقّى كل معلّم مرتبط بتيليجرام تذكيرًا قبل بداية حلقته بالمدة التي تحدّدها هنا.</p>
+    <p class="date-secondary">تُرسل التذكيرات قبل بداية الحلقة للمعلّمين المرتبطين بتيليجرام ممن فُعّلت لهم التنبيهات.</p>
     <p v-if="loading" role="status">جارٍ تحميل الإعدادات…</p>
     <template v-else-if="savedMinutes === null">
       <p class="form-error" role="alert">{{ error }}</p>
@@ -72,7 +72,7 @@ onMounted(loadSettings)
           :aria-pressed="minutes === value" @click="minutes = value">{{ value }} دقيقة</button>
       </div>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-      <p v-else-if="saved" class="share-copy-status" role="status">تم حفظ توقيت التذكير لجميع المعلّمين.</p>
+      <p v-else-if="saved" class="share-copy-status" role="status">تم حفظ توقيت التذكير.</p>
       <div class="dialog-actions">
         <button type="submit" class="button primary" :disabled="!canSave">{{ saving ? 'جارٍ الحفظ…' : 'حفظ الإعدادات' }}</button>
         <button type="button" class="button secondary" :disabled="saving" @click="$emit('close')">

@@ -16,8 +16,11 @@ const botName = import.meta.env.TELEGRAM_BOT_USERNAME.trim().replace(/^@/, '')
 const botConfigured = /^[A-Za-z0-9_]{5,32}$/.test(botName)
 const inviteDate = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })
 const zoneLabels = computed(() => new Map(props.timeZones.map(zone => [zone.id, zoneOption(zone)])))
+const initialZone = computed(() => props.timeZones.find(zone => zone.iana_name === defaultTeacherTimeZone)?.id
+  ?? props.timeZones[0]?.id ?? '')
 const name = ref('')
-const timeZone = ref(defaultTeacherTimeZone)
+const timeZone = ref(initialZone.value)
+const alertsEnabled = ref(true)
 const nameField = ref(null)
 const editingId = ref(null)
 const confirmation = ref(null)
@@ -38,7 +41,8 @@ function hasPendingInvite(teacher) {
 
 function resetForm() {
   name.value = ''
-  timeZone.value = defaultTeacherTimeZone
+  timeZone.value = initialZone.value
+  alertsEnabled.value = true
   editingId.value = null
   error.value = ''
 }
@@ -47,7 +51,8 @@ async function editTeacher(teacher) {
   confirmation.value = null
   editingId.value = teacher.id
   name.value = teacher.name
-  timeZone.value = teacher.time_zone ?? defaultTeacherTimeZone
+  timeZone.value = teacher.time_zone
+  alertsEnabled.value = teacher.alerts_enabled
   error.value = ''
   notice.value = ''
   await nextTick()
@@ -64,6 +69,7 @@ async function change(action, failureMessage, scheduleChanged = false) {
     await props.reload(scheduleChanged)
   } catch (failure) {
     if (failure.code === '23505') error.value = 'يوجد معلّم بهذا الاسم بالفعل.'
+    else if (failure.code === '23503') error.value = 'تغيّرت المناطق الزمنية. حدّث القائمة واختر توقيتًا متاحًا.'
     else if (failure.code === '42501') error.value = 'هذا الحساب لا يملك صلاحية إدارة المعلّمين.'
     else error.value = failureMessage
   } finally {
@@ -79,7 +85,7 @@ function submitTeacher() {
   }
   const id = editingId.value
   return change(async () => {
-    await saveTeacher(nextName, timeZone.value, id)
+    await saveTeacher({ id, name: nextName, timeZone: timeZone.value, alertsEnabled: alertsEnabled.value })
     resetForm()
     confirmation.value = null
     notice.value = id ? 'تم حفظ بيانات المعلّم.' : 'تمت إضافة المعلّم.'
@@ -141,8 +147,14 @@ function applyConfirmation(teacher) {
     <label>
       المنطقة الزمنية للمعلّم
       <select v-model="timeZone" :disabled="busy" required>
+        <option v-if="!zoneLabels.has(timeZone)" disabled value="">اختر توقيتًا</option>
         <option v-for="zone in timeZones" :key="zone.id" :value="zone.id">{{ zoneLabels.get(zone.id) }}</option>
       </select>
+    </label>
+    <p v-if="!timeZones.length" class="form-error">أضف توقيتًا من الإعدادات أولًا.</p>
+    <label class="teacher-alert-option">
+      <input v-model="alertsEnabled" type="checkbox" :disabled="busy" />
+      إرسال تنبيهات الحلقات للمعلّم عبر تيليجرام
     </label>
     <div class="room-actions">
       <button type="submit" class="button primary" :disabled="busy || !zoneLabels.has(timeZone)">
@@ -196,6 +208,7 @@ function applyConfirmation(teacher) {
           <span :class="teacher.telegram_linked_at ? 'teacher-connected' : 'date-secondary'">
             {{ teacher.telegram_linked_at ? 'تيليجرام مرتبط' : hasPendingInvite(teacher) ? 'بانتظار تفعيل الدعوة' : 'تيليجرام غير مرتبط' }}
           </span>
+          <span v-if="!teacher.alerts_enabled" class="alerts-paused">التنبيهات موقوفة</span>
         </div>
         <div class="room-actions">
           <button v-if="!teacher.telegram_linked_at && botConfigured" type="button" class="button secondary" :disabled="busy"

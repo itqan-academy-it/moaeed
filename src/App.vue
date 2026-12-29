@@ -48,6 +48,15 @@ const canManageTeachers = computed(() => cloudConfigured && canEdit.value)
 const teachers = ref([])
 const teachersLoading = ref(false)
 const teachersError = ref('')
+const zoneUsage = computed(() => {
+  const assigned = new Set(sessions.value.map(session => session.teacherId))
+  const usage = new Map()
+  for (const teacher of teachers.value) {
+    if (assigned.has(teacher.id)) usage.set(teacher.time_zone, 'sessions')
+    else if (!usage.has(teacher.time_zone)) usage.set(teacher.time_zone, 'teachers')
+  }
+  return usage
+})
 let teacherLoadVersion = 0
 const roomFilter = ref(null)
 const staffSearch = ref('')
@@ -196,14 +205,14 @@ watch(selected, session => {
 watch(roomOptions, rooms => {
   if (roomFilter.value && !rooms.includes(roomFilter.value)) roomFilter.value = null
 })
-watch([modal, canManageTeachers, user], ([kind, allowed, account], [, , previousAccount]) => {
+watch([modal, canManageTeachers, user, settingsSection], ([kind, allowed, account, section], [, , previousAccount]) => {
   if (!allowed || account?.id !== previousAccount?.id) {
     teacherLoadVersion++
     teachers.value = []
     teachersLoading.value = false
     teachersError.value = ''
   }
-  if (allowed && (kind === 'teachers' || kind === 'form')) refreshTeachers()
+  if (allowed && (kind === 'teachers' || kind === 'form' || (kind === 'settings' && section === 'zones'))) refreshTeachers()
 })
 
 async function refreshTeachers() {
@@ -964,7 +973,8 @@ function blockStyle(block) {
         </div>
         <ReminderSettings v-show="settingsSection === 'reminders'" v-model:saving="saving" @close="closeModal" />
         <TimeZoneSettings v-show="settingsSection === 'zones'" v-model:saving="saving"
-          :time-zones="timeZones" :reload="refresh" :busy="busy" />
+          :time-zones="timeZones" :usage="zoneUsage" :usage-error="teachersError"
+          :reload="refresh" :busy="busy || teachersLoading" @reload-usage="refreshTeachers" />
       </template>
 
       <template v-else-if="modal === 'import'">
@@ -1097,7 +1107,7 @@ function blockStyle(block) {
 
       <template v-else-if="modal === 'share-day' && dayToShare">
         <p class="share-date">{{ longDate(dayToShare.date, dateCalendar) }}</p>
-        <div class="room-form message-zone">
+        <div v-if="timeZones.length" class="room-form message-zone">
           <label>بأي توقيت تظهر المواعيد للناس في الرسالة؟
             <select v-model="messageZoneId" required @change="copyStatus = ''">
               <option disabled value="">اختر توقيت الرسالة</option>
@@ -1115,6 +1125,7 @@ function blockStyle(block) {
           </div>
           <p v-if="user && copyStatus" class="share-copy-status" role="status">{{ copyStatus }}</p>
         </template>
+        <p v-else-if="!timeZones.length">لا توجد مناطق زمنية متاحة. يمكن للمسؤول إضافتها من الإعدادات.</p>
         <p v-else-if="messageZone">لا توجد حلقات لها معلّمون محدّدون للمشاركة في هذا اليوم.</p>
         <p v-else class="date-secondary">ستظهر حلقات اليوم المحدد بتاريخها ووقتها في المنطقة التي تختارها.</p>
       </template>
