@@ -47,6 +47,10 @@ export function normalizeSessionColor(value) {
   return sessionColors.some(color => color.value === value) ? value : sessionColors[0].value
 }
 
+export function normalizeName(name) {
+  return (name ?? '').normalize('NFKD').replace(/[\p{M}ـ]/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
+}
+
 export function hasAssignedTeacher(session) {
   return Boolean(session.teacher?.trim())
 }

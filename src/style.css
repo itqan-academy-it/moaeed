@@ -642,6 +642,7 @@ h1, h2, h3, p { margin: 0; }
   overscroll-behavior: contain;
 }
 .session-dialog::backdrop { background: #162f255c; }
+.teacher-directory-dialog { width: min(600px, calc(100% - 28px)); }
 .dialog-content { padding: 22px; }
 .dialog-header { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; margin-block-end: 17px; }
 .dialog-header h2 { font-size: 1.48rem; line-height: 1.35; overflow-wrap: anywhere; }
@@ -666,7 +667,7 @@ h1, h2, h3, p { margin: 0; }
 .session-form input::placeholder, .room-form input::placeholder { color: #69766d; }
 .teacher-field + label { align-self: start; }
 .teacher-field input:disabled { background: var(--surface-muted); color: var(--muted); }
-.session-form .teacher-pending-option, .room-form .teacher-alert-option {
+.session-form .teacher-pending-option {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -675,8 +676,7 @@ h1, h2, h3, p { margin: 0; }
   font-size: .82rem;
   cursor: pointer;
 }
-.room-form .teacher-alert-option { flex-basis: 100%; color: var(--accent); font-size: .9rem; }
-.session-form .teacher-pending-option input, .room-form .teacher-alert-option input {
+.session-form .teacher-pending-option input {
   flex: none;
   width: 16px;
   min-height: 16px;
@@ -809,28 +809,126 @@ h1, h2, h3, p { margin: 0; }
 .room-remove-confirm .room-actions { margin-block-start: 8px; }
 .room-remove-hint, .rooms-empty { color: var(--muted); font-size: .875rem; }
 
+.teacher-form, .teacher-directory, .teacher-list, .teacher-confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.teacher-form { gap: 20px; }
+.teacher-field-label { display: grid; gap: 7px; min-width: 0; font-size: 1rem; font-weight: 600; }
+.teacher-field-label input, .teacher-field-label select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 13px;
+  background: white;
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  color: var(--forest);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.teacher-field-label .select-field > select { padding-inline-end: 36px; }
+.teacher-field-label input:focus, .teacher-alert-option:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.teacher-field-label input[aria-invalid='true'] { border-color: #952f43; outline-color: #952f43; }
+.teacher-alert-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  padding: 14px;
+  cursor: pointer;
+}
+.teacher-alert-option:has(:checked) { background: var(--accent-soft); border-color: var(--accent-line); }
+.teacher-alert-option input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--accent); }
+.teacher-alert-option strong { display: block; margin-block-end: 3px; color: var(--forest); }
+.teacher-hint { display: block; color: var(--muted); font-size: .925rem; line-height: 1.55; }
+.teacher-form-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.teacher-form-actions .button { min-height: 48px; font-size: 1rem; }
 .teacher-directory-toolbar {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-block: 12px 8px;
 }
+.teacher-directory .button, .teacher-more { min-height: 44px; }
+.teacher-directory .staff-search { max-width: none; }
+.teacher-directory .staff-search > input { font-size: 1rem; min-height: 46px; }
+.teacher-empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 22px 0; color: var(--accent); }
+.teacher-notice { display: flex; gap: 6px; align-items: center; color: var(--accent); font-weight: 600; }
 .teacher-invite {
   display: grid;
   gap: 8px;
   padding: 12px;
-  margin-block: 10px;
   border: 1px solid var(--accent-line);
   border-radius: 8px;
   background: var(--surface-muted);
 }
 .teacher-invite .account-form { gap: 4px; }
 .teacher-invite input { width: 100%; min-width: 0; }
-.teacher-list-row { display: grid; gap: 5px; padding: 8px 10px; }
-.teacher-list-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; overflow-wrap: anywhere; }
-.teacher-connected { color: var(--accent); font-size: .83rem; }
-.alerts-paused { font-size: .83rem; color: #8a481d; }
+.teacher-list { list-style: none; margin: 0; padding: 0; gap: 12px; }
+.teacher-list li { padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: white; }
+.teacher-list-heading { display: flex; align-items: center; gap: 10px; }
+.teacher-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 50%;
+}
+.teacher-list-name { flex: 1; min-width: 0; }
+.teacher-list-name strong { display: block; color: var(--forest); font-size: 1.08rem; line-height: 1.45; }
+.teacher-list-name .teacher-hint { margin-block-start: 3px; font-size: .875rem; }
+.teacher-list-name svg { vertical-align: middle; margin-inline-end: 2px; }
+.teacher-edit { color: var(--accent); padding-inline: 12px; }
+.teacher-more { width: 44px; flex: none; border-color: transparent; }
+.teacher-more[aria-expanded='true'] { background: var(--accent-soft); }
+.teacher-status-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-block-start: 12px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--grid-line);
+  color: var(--muted);
+  font-size: .875rem;
+}
+.teacher-status-line > * { display: inline-flex; gap: 6px; align-items: center; }
+.teacher-connected { color: var(--accent); }
+.alerts-paused { color: #8a481d; }
+.teacher-invite-link {
+  margin-inline-start: auto;
+  color: var(--accent);
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  padding: 6px 12px;
+  font-weight: 600;
+  min-height: 40px;
+}
+.teacher-invite-link:hover { background: var(--accent-line); }
+.teacher-extra { margin-block-start: 12px; }
+.teacher-confirm { gap: 9px; }
+@media (max-width: 520px) {
+  .teacher-directory-toolbar .button, .teacher-list .button { padding-inline: 10px; }
+  .teacher-list li { padding: 12px; }
+  .teacher-list-heading { gap: 6px; }
+  .teacher-avatar { display: none; }
+  .teacher-status-line { gap: 10px 14px; }
+  .teacher-invite-link { flex: 1 0 100%; justify-content: center; min-height: 44px; }
+  .teacher-form { gap: 16px; }
+}
 .settings-switch { margin-block-end: 18px; }
 .settings-switch button { flex: 1; min-height: 40px; padding-inline: 4px; font-size: .92rem; }
 .reminder-settings, .zone-settings { display: grid; gap: 10px; }

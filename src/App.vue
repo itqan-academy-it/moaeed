@@ -8,7 +8,7 @@ import itqanLogo from './assets/itqan-logo.png'
 import quranStudyHero from './assets/itqan-quran-hero.webp'
 import {
   addDays, compareSessionTimes, copySessionToDate, dateKey, dayNames, dayOfMonth, endDayLabel, endDayOffset, formatTime, hasAssignedTeacher, hijriCalendar,
-  hourHeight, layoutDay, longDate, minutes, minutesPerDay, normalizeSessionColor, roomUrl, sessionColors,
+  hourHeight, layoutDay, longDate, minutes, minutesPerDay, normalizeName, normalizeSessionColor, roomUrl, sessionColors,
   sessionDuration, sessionEndMinutes, sessionEndsNextDay, sessionSeriesId, timingFromInput, toClockTime, toStoredTime, weekLabel, weekStart,
 } from './calendar.js'
 import {
@@ -45,6 +45,7 @@ const browserZoneLabel = computed(() => timeZones.value.find(zone => zone.iana_n
 const roomOptions = computed(() => schedule.value.rooms)
 const assignedRooms = computed(() => new Set(sessions.value.map(session => session.room)))
 const canManageTeachers = computed(() => cloudConfigured && canEdit.value)
+const teacherEditor = ref(null)
 const teachers = ref([])
 const teachersLoading = ref(false)
 const teachersError = ref('')
@@ -183,7 +184,10 @@ const modalTitle = computed(() => {
   if (modal.value === 'delete') return 'حذف الحلقة'
   if (modal.value === 'examples') return 'مسح الحلقات التجريبية'
   if (modal.value === 'rooms') return 'إدارة الغرف'
-  if (modal.value === 'teachers') return 'إدارة المعلّمين'
+  if (modal.value === 'teachers') {
+    if (!teacherEditor.value) return 'إدارة المعلّمين'
+    return teacherEditor.value.id ? 'تعديل بيانات المعلّم' : 'إضافة معلّم جديد'
+  }
   if (modal.value === 'settings') return 'الإعدادات'
   if (modal.value === 'import') return 'استيراد الجدول المحلي'
   if (modal.value === 'sign-in') return 'تسجيل الدخول'
@@ -232,10 +236,6 @@ async function refreshTeachers() {
 
 async function refreshAfterTeacherChange(scheduleChanged) {
   await Promise.all([refreshTeachers(), scheduleChanged ? refresh() : null])
-}
-
-function normalizeName(name) {
-  return (name ?? '').normalize('NFKD').replace(/[\p{M}ـ]/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
 }
 
 function clearStaffSearch() {
@@ -342,6 +342,7 @@ function closeModal() {
 
 function resetModal() {
   if (modal.value === 'sign-in') password.value = ''
+  if (modal.value === 'teachers') teacherEditor.value = null
   modal.value = null
 }
 
@@ -833,7 +834,8 @@ function blockStyle(block) {
     </div>
   </main>
 
-  <dialog ref="dialog" class="session-dialog" aria-labelledby="dialog-title" @click.self="closeModal"
+  <dialog ref="dialog" class="session-dialog" :class="{ 'teacher-directory-dialog': modal === 'teachers' && !teacherEditor }"
+    aria-labelledby="dialog-title" @click.self="closeModal"
     @cancel="saving && $event.preventDefault()" @close="resetModal">
     <div v-if="modal" class="dialog-content">
       <header class="dialog-header">
@@ -957,7 +959,8 @@ function blockStyle(block) {
       <RoomManager v-else-if="modal === 'rooms'" :rooms="roomOptions" :assigned-rooms="assignedRooms"
         :busy="busy || !ready" :add-room="addRoom" :rename-room="replaceRoom" :delete-room="replaceRoom" />
 
-      <TeacherManager v-else-if="modal === 'teachers' && canManageTeachers" :teachers="teachers" :time-zones="timeZones"
+      <TeacherManager v-else-if="modal === 'teachers' && canManageTeachers" v-model:editor="teacherEditor" v-model:saving="saving"
+        :teachers="teachers" :time-zones="timeZones"
         :loading="teachersLoading" :load-error="teachersError" :reload="refreshAfterTeacherChange" />
 
       <template v-else-if="modal === 'settings' && canManageTeachers">
