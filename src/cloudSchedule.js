@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { normalizeSessionColor, roomUrl } from './calendar.js'
 
-const url = import.meta.env?.VITE_SUPABASE_URL?.trim()
-const key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+const url = import.meta.env.SUPABASE_URL?.trim()
+const key = import.meta.env.SUPABASE_PUBLISHABLE_KEY?.trim()
 
 export const cloudConfigured = Boolean(url || key)
 export const supabase = connect()
