@@ -1,6 +1,6 @@
 import { compareSessionTimes, dateLabel, hasAssignedTeacher, hijriCalendar, roomUrl, sessionEndsNextDay, toClockTime } from './calendar.js'
 
-const academy = 'أكاديمية إلى الهدى ائتنا العالمية'
+const academy = 'أكاديمية إتقان'
 const verse = 'وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِنْ مُدَّكِرٍ'
 const sessionDivider = '\n\n──────────\n\n'
 const roomDivider = '\n\n◆━━━━━━━━━━◆\n\n'
@@ -32,8 +32,8 @@ function formatSession(session, link) {
   return [
     `▫️ ${bold(session.title)}`,
     `⏰ من ${formatMessageTime(session.start)} إلى ${formatMessageTime(session.end)}${nextDay}`,
-    `🌸 المعلّمة · ${teacher}`,
-    coordinator && `🌷 المشرفة · ${coordinator}`,
+    `📖 المعلّم · ${teacher}`,
+    coordinator && `👤 المشرف · ${coordinator}`,
     link && `🔗 ${link}`,
   ].filter(Boolean).join('\n')
 }
@@ -63,12 +63,12 @@ export function formatWhatsAppDay(day, schedule) {
   const header = [
     `🌿 ${bold(verse)}`,
     '',
-    `🌸 ${bold(academy)}`,
-    bold('جدول حلقات القرآن الكريم'),
+    bold(academy),
+    bold('جدول حلقات القرآن الكريم للرجال'),
     `🗓️ ${bold(day.name)} · ${dateLabel(day.date, hijriCalendar)}`,
     dateLabel(day.date),
   ].join('\n')
 
   const roomList = names.map(name => formatRoom(name, rooms.get(name))).join(roomDivider)
-  return [header, roomList, '🌷 بارك الله فيكنّ وفي أوقاتكنّ.'].join('\n\n')
+  return [header, roomList, 'بارك الله فيكم وفي أوقاتكم.'].join('\n\n')
 }

@@ -4,7 +4,8 @@ import {
   ArrowUpRight, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Columns3,
   Copy, DoorOpen, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, Search, ShieldCheck, Trash2, UserRound, X,
 } from 'lucide-vue-next'
-import quranStudyHero from './assets/quran-study-hero.jpg'
+import itqanLogo from './assets/itqan-logo.png'
+import quranStudyHero from './assets/itqan-quran-hero.webp'
 import {
   addDays, compareSessionTimes, copySessionToDate, dateKey, dayNames, dayOfMonth, formatTime, hasAssignedTeacher, hijriCalendar,
   hourHeight, layoutDay, longDate, minutes, minutesPerDay, normalizeSessionColor, roomUrl, sessionColors,
@@ -19,7 +20,7 @@ import { formatWhatsAppDay } from './whatsapp.js'
 
 const viewerModals = ['details', 'sign-in', 'share-day']
 const repeatIntervals = [{ days: 1, label: 'اليوم التالي' }, { days: 7, label: 'الأسبوع التالي' }]
-const pendingTeacherLabel = 'المعلّمة غير محدّدة'
+const pendingTeacherLabel = 'المعلّم غير محدّد'
 const today = ref(new Date())
 const firstDay = ref(weekStart(today.value))
 const dateCalendar = ref('gregory')
@@ -225,7 +226,7 @@ function openForm(session = null, { date, start = '09:00' } = {}) {
     id: session?.id ?? globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
     teacherPending: Boolean(session && !hasAssignedTeacher(session)),
     room: session ? session.room || '' : roomFilter.value ?? '',
-    color: normalizeSessionColor(session?.color),
+    color: session ? normalizeSessionColor(session.color) : 'sage',
     start: toClockTime(session?.start ?? start),
     durationHours: Math.floor(duration / 60),
     durationMinutes: duration % 60,
@@ -266,7 +267,7 @@ async function copyWhatsAppMessage() {
     if (messageField.value !== field) return
     field.focus()
     field.select()
-    status = 'الرسالة محدّدة. انسخيها من قائمة النسخ.'
+    status = 'الرسالة محدّدة. انسخها من قائمة النسخ.'
   }
   if (messageField.value === field) copyStatus.value = status
 }
@@ -298,12 +299,12 @@ async function saveSession() {
     color: normalizeSessionColor(entry.color),
   }
 
-  if (!session.title) formError.value = 'أدخلي اسم الحلقة.'
-  else if (!entry.teacherPending && !session.teacher) formError.value = 'أدخلي اسم المعلّمة أو اختاري أنها غير محدّدة.'
-  else if (!draftTiming.value) formError.value = 'أدخلي مدة أكبر من صفر تنتهي في يوم البدء أو اليوم التالي.'
-  else if (session.room && !roomOptions.value.includes(session.room)) formError.value = 'اختاري غرفة من القائمة.'
-  else if (!link) formError.value = 'أدخلي رابط الغرفة.'
-  else if (!session.link) formError.value = 'أدخلي رابطًا صالحًا يبدأ بـ https:// أو http://.'
+  if (!session.title) formError.value = 'أدخل اسم الحلقة.'
+  else if (!entry.teacherPending && !session.teacher) formError.value = 'أدخل اسم المعلّم أو اختر «المعلّم غير محدّد».'
+  else if (!draftTiming.value) formError.value = 'أدخل مدة أكبر من صفر تنتهي في يوم البدء أو اليوم التالي.'
+  else if (session.room && !roomOptions.value.includes(session.room)) formError.value = 'اختر غرفة من القائمة.'
+  else if (!link) formError.value = 'أدخل رابط الغرفة.'
+  else if (!session.link) formError.value = 'أدخل رابطًا صالحًا يبدأ بـ https:// أو http://.'
   else {
     const saved = await applyChange(
       state => ({
@@ -432,12 +433,10 @@ function blockStyle(block) {
   <header class="site-header">
     <div class="header-inner">
       <div class="brand">
-        <span class="brand-mark">
-          <BookOpen :size="24" :stroke-width="1.6" aria-hidden="true" />
-        </span>
+        <img :src="itqanLogo" class="brand-mark" alt="" width="56" height="56" />
         <div class="brand-text">
-          <span class="brand-name">موعد</span>
-          <span class="brand-caption">للطالبات والمعلّمات</span>
+          <span class="brand-name">أكاديمية إتقان</span>
+          <span class="brand-caption">حلقات الرجال</span>
         </div>
       </div>
       <div class="header-tools">
@@ -531,7 +530,7 @@ function blockStyle(block) {
           </div>
           <button type="button" class="button primary"
             :disabled="busy || !ready || !sourceSessions.length || (!canEdit && !!user)"
-            :title="canEdit ? 'نسخ حلقات الأسبوع إلى أسبوع آخر' : user ? 'يتطلب نسخ الحلقات صلاحية التعديل' : 'سجّلي الدخول لنسخ الحلقات'"
+            :title="canEdit ? 'نسخ حلقات الأسبوع إلى أسبوع آخر' : user ? 'يتطلب نسخ الحلقات صلاحية التعديل' : 'سجّل الدخول لنسخ الحلقات'"
             @click="openModal(canEdit ? 'copy-week' : 'sign-in')">
             <Copy :size="17" aria-hidden="true" /> نسخ حلقات الأسبوع
           </button>
@@ -540,7 +539,7 @@ function blockStyle(block) {
           <div class="staff-search" role="search" aria-label="البحث في حلقات الأسبوع">
             <Search :size="17" class="staff-search-icon" aria-hidden="true" />
             <input ref="staffSearchField" v-model="staffSearch" type="search" autocomplete="off"
-              aria-label="البحث باسم المعلّمة أو المشرفة" placeholder="ابحثي باسم المعلّمة أو المشرفة" />
+              aria-label="البحث باسم المعلّم أو المشرف" placeholder="ابحث باسم المعلّم أو المشرف" />
             <button v-if="staffSearch" type="button" class="staff-search-clear" aria-label="مسح البحث"
               @click="clearStaffSearch">
               <X :size="16" aria-hidden="true" />
@@ -652,11 +651,11 @@ function blockStyle(block) {
                       <CircleAlert :size="14" aria-hidden="true" /><span :title="pendingTeacherLabel">{{ pendingTeacherLabel }}</span>
                     </span>
                     <span v-else-if="block.height >= 52" class="card-row">
-                      <GraduationCap :size="14" /><span :title="`المعلّمة: ${block.session.teacher}`">{{
+                      <GraduationCap :size="14" /><span :title="`المعلّم: ${block.session.teacher}`">{{
                         block.session.teacher }}</span>
                     </span>
                     <span v-if="block.height >= 100 && block.session.coordinator" class="card-row">
-                      <ShieldCheck :size="13" /><span :title="`المشرفة: ${block.session.coordinator}`">{{
+                      <ShieldCheck :size="13" /><span :title="`المشرف: ${block.session.coordinator}`">{{
                         block.session.coordinator }}</span>
                     </span>
                     <span v-if="block.height >= 83 && !roomUrl(block.session.link)" class="card-row">
@@ -775,7 +774,7 @@ function blockStyle(block) {
 
       <form v-else-if="modal === 'copy-week'" class="account-form" @submit.prevent="copySelectedWeek">
         <p>الأسبوع المنسوخ: {{ dateRanges[0] }} (كل الغرف، عدد الحلقات: {{ sourceSessions.length }})</p>
-        <label>اختاري أي تاريخ في أسبوع لاحق للأسبوع المنسوخ<input v-model="copyDate" type="date" :min="earliestCopyDate" :disabled="busy" required /></label>
+        <label>اختر أي تاريخ في أسبوع لاحق للأسبوع المنسوخ<input v-model="copyDate" type="date" :min="earliestCopyDate" :disabled="busy" required /></label>
         <div v-if="copyWeek" aria-live="polite">
           <strong>الأسبوع المستهدف: من {{ longDate(copyWeek, dateCalendar) }} إلى {{ longDate(addDays(copyWeek, 6), dateCalendar) }}</strong>
           <p v-if="destinationSessions.length" class="storage-error">تنبيه: عدد الحلقات الموجودة في هذا الأسبوع هو {{ destinationSessions.length }}. سيُحذف جميعها من كل الغرف وتُستبدل بحلقات الأسبوع المنسوخ.</p>
@@ -820,15 +819,15 @@ function blockStyle(block) {
           </output>
         </div>
         <div class="teacher-field">
-          <label>المعلّمة
+          <label>المعلّم
             <input v-model="draft.teacher" :required="!draft.teacherPending" :disabled="draft.teacherPending"
-              maxlength="100" placeholder="اسم المعلّمة" />
+              maxlength="100" placeholder="اسم المعلّم" />
           </label>
           <label class="teacher-pending-option">
             <input v-model="draft.teacherPending" type="checkbox" /> {{ pendingTeacherLabel }}
           </label>
         </div>
-        <label>المشرفة<input v-model="draft.coordinator" maxlength="100" placeholder="اسم المشرفة (اختياري)" /></label>
+        <label>المشرف<input v-model="draft.coordinator" maxlength="100" placeholder="اسم المشرف (اختياري)" /></label>
         <label>الغرفة
           <span class="select-field">
             <select v-model="draft.room">
@@ -892,14 +891,14 @@ function blockStyle(block) {
           </div>
           <div>
             <dt>
-              <GraduationCap :size="18" /> المعلّمة
+              <GraduationCap :size="18" /> المعلّم
             </dt>
             <dd v-if="!hasAssignedTeacher(selected)" class="teacher-status">{{ pendingTeacherLabel }}</dd>
             <dd v-else>{{ selected.teacher }}</dd>
           </div>
           <div v-if="selected.coordinator">
             <dt>
-              <ShieldCheck :size="17" /> المشرفة
+              <ShieldCheck :size="17" /> المشرف
             </dt>
             <dd>{{ selected.coordinator }}</dd>
           </div>
@@ -917,7 +916,7 @@ function blockStyle(block) {
                 rel="noopener noreferrer">فتح الرابط
                 <ArrowUpRight :size="16" />
               </a></dd>
-            <dd v-else class="form-error">{{ canEdit ? 'أضيفي الرابط من تعديل الحلقة.' : 'الرابط غير متاح.' }}</dd>
+            <dd v-else class="form-error">{{ canEdit ? 'أضف الرابط من تعديل الحلقة.' : 'الرابط غير متاح.' }}</dd>
           </div>
         </dl>
         <div v-if="canEdit" class="dialog-actions">
@@ -976,7 +975,7 @@ function blockStyle(block) {
           </section>
         </template>
         <template v-else>
-          <p class="form-error">أضيفي رابط الغرفة قبل تكرار الحلقة.</p>
+          <p class="form-error">أضف رابط الغرفة قبل تكرار الحلقة.</p>
           <div class="dialog-actions">
             <button type="button" class="button secondary" @click="openForm(selected)">
               <Pencil :size="16" /> تعديل الحلقة
@@ -997,7 +996,7 @@ function blockStyle(block) {
           </div>
           <p v-if="user && copyStatus" class="share-copy-status" role="status">{{ copyStatus }}</p>
         </template>
-        <p v-else>لا توجد حلقات بمعلّمات محدّدات للمشاركة في هذا اليوم.</p>
+        <p v-else>لا توجد حلقات لها معلّمون محدّدون للمشاركة في هذا اليوم.</p>
       </template>
 
       <template v-else-if="modal === 'delete-day' && dayToDelete">

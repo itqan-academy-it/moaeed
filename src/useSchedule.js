@@ -27,12 +27,12 @@ function localSchedule() {
 
 function loadMessage(error) {
   if (error.code === '42501') return 'تعذّر فتح الجدول العام. تحقّق من صلاحيات القراءة في Supabase.'
-  if (error.code === 'PGRST202') return 'أكمل إعداد قاعدة بيانات موعد في Supabase.'
+  if (error.code === 'PGRST202') return 'أكمل إعداد قاعدة بيانات جدول أكاديمية إتقان في Supabase.'
   return 'تعذّر تحميل الجدول المشترك. حاول التحديث مرة أخرى.'
 }
 
 function writeMessage(error) {
-  if (error.code === '40001') return 'تغيّر الجدول. راجعي حلقات الأسبوع قبل تأكيد النسخ مرة أخرى.'
+  if (error.code === '40001') return 'تغيّر الجدول. راجع حلقات الأسبوع قبل تأكيد النسخ مرة أخرى.'
   if (error.code === 'P0001') return 'يجب أن يكون الجدول المشترك فارغًا لاستيراد البيانات المحلية.'
   if (error.code === '23505') return 'يوجد سجل بهذا الاسم بالفعل.'
   if (error.code === '23503' || error.code === 'PGRST116') return 'تغيّر هذا السجل. حدّث الجدول وحاول مرة أخرى.'
