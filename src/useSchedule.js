@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { demoSessions, exampleRoomUrl, predefinedRooms, roomUrl } from './calendar.js'
+import { browserTiming, demoSessions, exampleRoomUrl, predefinedRooms, roomUrl, sessionDuration, timingFromInput } from './calendar.js'
 import { cloudConfigured, importSchedule, readSchedule, readScheduleMembership, supabase } from './cloudSchedule.js'
 
 const storageKey = 'mawed-schedule-v2'
@@ -26,6 +26,7 @@ function localSchedule() {
 }
 
 function loadMessage(error) {
+  if (error.code === 'UTC_MIGRATION') return 'طبّق تحديث مواعيد UTC والمناطق الزمنية في Supabase لعرض الجدول.'
   if (error.code === '42501') return 'تعذّر فتح الجدول العام. تحقّق من صلاحيات القراءة في Supabase.'
   if (error.code === 'PGRST202') return 'أكمل إعداد قاعدة بيانات جدول أكاديمية إتقان في Supabase.'
   return 'تعذّر تحميل الجدول المشترك. حاول التحديث مرة أخرى.'
@@ -40,11 +41,23 @@ function writeMessage(error) {
   return 'تعذّر حفظ التغييرات في الجدول المشترك. حاول مرة أخرى.'
 }
 
+function withBrowserTimes(schedule) {
+  return {
+    ...schedule,
+    sessions: schedule.sessions.map(session => {
+      const timing = session.startsAt && session.endsAt
+        ? browserTiming(session.startsAt, session.endsAt)
+        : timingFromInput(session.date, session.start, sessionDuration(session))
+      return { ...session, ...timing }
+    }),
+  }
+}
+
 export function useSchedule(firstDay, isEditing) {
   const local = localSchedule()
-  const schedule = ref(cloudConfigured ? emptySchedule : local ?? {
+  const schedule = ref(cloudConfigured ? emptySchedule : withBrowserTimes(local ?? {
     rooms: Object.values(predefinedRooms), sessions: demoSessions(firstDay),
-  })
+  }))
   const storageError = ref(false)
   const configurationError = cloudConfigured && !supabase
   const user = ref(null)
@@ -191,7 +204,7 @@ export function useSchedule(firstDay, isEditing) {
   }
 
   function importLocal() {
-    return canImport.value && applyChange(null, () => importSchedule(local))
+    return canImport.value && applyChange(null, () => importSchedule(withBrowserTimes(local)))
   }
 
   return {

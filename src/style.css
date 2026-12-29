@@ -632,7 +632,7 @@ h1, h2, h3, p { margin: 0; }
 .date-time-fields { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px; }
 .session-form label, .room-form label, .account-form label { display: grid; gap: 4px; }
 .session-form label, .room-form label, .account-form label, .time-field legend { font-size: .9rem; font-weight: 600; }
-.session-form :is(input, select), .room-form input, .account-form input {
+.session-form :is(input, select), .room-form :is(input, select), .account-form input {
   width: 100%;
   min-width: 0;
   min-height: 41px;
@@ -678,7 +678,7 @@ h1, h2, h3, p { margin: 0; }
   background: var(--type-bg);
   pointer-events: none;
 }
-.session-form :is(input, select):focus, .room-form input:focus, .account-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.session-form :is(input, select):focus, .room-form :is(input, select):focus, .account-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .session-form input[type='date'] { direction: ltr; font-variant-numeric: tabular-nums; }
 .date-field { align-content: start; }
 .time-field { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -758,6 +758,7 @@ h1, h2, h3, p { margin: 0; }
 .repeat-week-day.unavailable { opacity: .58; cursor: default; }
 .repeat-week > .primary { justify-self: start; }
 .share-date { margin-block-end: 9px; color: var(--muted); }
+.message-zone { margin-block-end: 12px; }
 .share-message {
   display: block;
   width: 100%;
@@ -809,6 +810,10 @@ h1, h2, h3, p { margin: 0; }
 .teacher-list-row { display: grid; gap: 5px; padding: 8px 10px; }
 .teacher-list-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; overflow-wrap: anywhere; }
 .teacher-connected { color: var(--accent); font-size: .83rem; }
+.teacher-reminder-form { margin-block-start: 14px; }
+.zone-form { margin-block-start: 12px; border-block-end: 1px solid var(--line); padding-block-end: 12px; }
+.zone-form summary { cursor: pointer; color: var(--accent); font-size: .9rem; font-weight: 600; }
+.zone-form .room-form, .zone-form .date-secondary { margin-block-start: 8px; }
 .rooms-empty { margin-block-start: 16px; }
 
 @media (max-width: 1100px) {
@@ -897,7 +902,7 @@ h1, h2, h3, p { margin: 0; }
     border-radius: 15px 15px 0 0;
   }
   .dialog-content { padding: 16px 14px max(16px, env(safe-area-inset-bottom)); }
-  .session-form :is(input, select), .dialog-actions .button, .room-form :is(input, .button) { min-height: 44px; }
+  .session-form :is(input, select), .dialog-actions .button, .room-form :is(input, select, .button) { min-height: 44px; }
   .clock-inputs :is(input, select) { min-height: 42px; }
   .date-time-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .date-time-fields > .date-field { grid-column: 1 / -1; }

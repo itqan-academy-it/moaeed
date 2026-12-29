@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
-import { normalizeSessionColor, roomUrl } from './calendar.js'
+import { browserDayRange, browserTiming, normalizeSessionColor, roomUrl } from './calendar.js'
+import { browserTimeZone } from './timeZones.js'
 
 const url = import.meta.env.SUPABASE_URL?.trim()
 const key = import.meta.env.SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -26,10 +27,8 @@ function sessionFields(session) {
   return {
     id: session.id,
     title: session.title,
-    session_date: session.date,
-    start_time: session.start,
-    end_time: session.end,
-    ends_next_day: session.endsNextDay ?? false,
+    starts_at: session.startsAt,
+    ends_at: session.endsAt,
     teacher: session.teacher,
     teacher_id: session.teacherId ?? null,
     coordinator: session.coordinator || '',
@@ -40,19 +39,18 @@ function sessionFields(session) {
 }
 
 export async function readSchedule() {
-  const { rooms, sessions } = await result(supabase.rpc('get_schedule'))
+  const { rooms, sessions, time_zones: timeZones } = await result(supabase.rpc('get_schedule'))
+  if (!Array.isArray(timeZones)) throw Object.assign(new Error('UTC migration required'), { code: 'UTC_MIGRATION' })
   const names = new Map(rooms.map(room => [room.id, room.name]))
 
   return {
+    timeZones,
     rooms: rooms.map(room => room.name),
     roomIds: new Map(rooms.map(room => [room.name, room.id])),
     sessions: sessions.map(session => ({
       id: session.id,
       title: session.title,
-      date: session.session_date,
-      start: session.start_time.slice(0, 5),
-      end: session.end_time.slice(0, 5),
-      endsNextDay: session.ends_next_day ?? false,
+      ...browserTiming(session.starts_at, session.ends_at),
       teacher: session.teacher,
       teacherId: session.teacher_id ?? null,
       coordinator: session.coordinator,
@@ -86,12 +84,13 @@ export function deleteSession(id) {
 
 export function replaceWeek(source, target, expectedIds) {
   return result(supabase.rpc('replace_schedule_week', {
-    p_source: source, p_target: target, p_expected_ids: expectedIds,
+    p_source: source, p_target: target, p_expected_ids: expectedIds, p_time_zone: browserTimeZone,
   }))
 }
 
 export function deleteSessionsOnDate(date) {
-  return result(supabase.from('sessions').delete().eq('session_date', date))
+  const { start, end } = browserDayRange(date)
+  return result(supabase.from('sessions').delete().gte('starts_at', start).lt('starts_at', end))
 }
 
 export function deleteExamples() {
@@ -108,7 +107,11 @@ export function changeRoom(id, name) {
   return result(request.eq('id', id).select('id').single())
 }
 
-const teacherFields = 'id,name,telegram_linked_at,telegram_invite_expires_at'
+const teacherFields = 'id,name,time_zone,telegram_linked_at,telegram_invite_expires_at'
+
+export function addTimeZone(label, offsetMinutes) {
+  return result(supabase.from('time_zones').insert({ label, utc_offset_minutes: offsetMinutes }).select('id').single())
+}
 
 export async function readTeachers() {
   const teachers = []
@@ -121,10 +124,20 @@ export async function readTeachers() {
   }
 }
 
-export function saveTeacher(name, id) {
+export function saveTeacher(name, timeZone, id) {
   const table = supabase.from('teachers')
-  const request = id ? table.update({ name }).eq('id', id) : table.insert({ name })
+  const fields = { name, time_zone: timeZone }
+  const request = id ? table.update(fields).eq('id', id) : table.insert(fields)
   return result(request.select(teacherFields).single())
+}
+
+export function readTeacherReminderSettings() {
+  return result(supabase.from('teacher_reminder_settings').select('lead_minutes').single())
+}
+
+export function saveTeacherReminderLead(leadMinutes) {
+  return result(supabase.from('teacher_reminder_settings').update({ lead_minutes: leadMinutes })
+    .eq('singleton', true).select('lead_minutes').single())
 }
 
 export function deleteTeacher(id) {

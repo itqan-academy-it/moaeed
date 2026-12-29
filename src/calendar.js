@@ -56,7 +56,9 @@ export function sessionSeriesId(id) {
 }
 
 export function copySessionToDate(session, date) {
-  return { ...session, id: `repeat:${date}:${sessionSeriesId(session.id)}`, date, demo: false }
+  const timing = timingFromInput(date, session.start, sessionDuration(session))
+  if (!timing) return null
+  return { ...session, ...timing, id: `repeat:${date}:${sessionSeriesId(session.id)}`, demo: false }
 }
 
 export function weekLabel(first, last, calendar = 'gregory') {
@@ -101,17 +103,57 @@ export function formatTime(time) {
   return `${hour}:${minute} ${period === 'am' ? 'ص' : 'م'}`
 }
 
-export function sessionEndFromDuration(start, duration) {
-  const endMinutes = minutes(start) + duration
-  if (!Number.isInteger(duration) || duration < 1 || endMinutes >= 2 * minutesPerDay) return null
+function clockKey(date) {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
 
-  const clockMinutes = endMinutes % minutesPerDay
-  const end = `${pad(Math.floor(clockMinutes / 60))}:${pad(clockMinutes % 60)}`
-  return { end, endsNextDay: endMinutes >= minutesPerDay }
+export function browserTiming(startsAt, endsAt) {
+  const start = new Date(startsAt)
+  const end = new Date(endsAt)
+  const date = dateKey(start)
+  const endDate = dateKey(end)
+  return {
+    startsAt: start.toISOString(), endsAt: end.toISOString(),
+    date, start: clockKey(start), endDate, end: clockKey(end), endsNextDay: date !== endDate,
+  }
+}
+
+export function timingFromInput(date, time, duration, previousStart) {
+  if (!date || !Number.isInteger(duration) || duration < 1 || duration >= 2 * minutesPerDay) return null
+  // Preserve the original instant when editing the second occurrence of a repeated hour.
+  const previous = previousStart && new Date(previousStart)
+  const start = previous && dateKey(previous) === date && clockKey(previous) === time
+    ? previous : new Date(`${date}T${time}:00`)
+  // Date rolls a missing local hour forward during a daylight-saving transition.
+  if (dateKey(start) !== date || clockKey(start) !== time) return null
+  return browserTiming(start, start.getTime() + duration * 60000)
+}
+
+export function sessionDuration(session) {
+  if (session.startsAt && session.endsAt) return (Date.parse(session.endsAt) - Date.parse(session.startsAt)) / 60000
+  return sessionEndMinutes(session) - minutes(session.start)
+}
+
+export function browserDayRange(date) {
+  const start = new Date(`${date}T00:00:00`)
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)
+  return { start: start.toISOString(), end: end.toISOString() }
+}
+
+export function endDayOffset(session) {
+  if (!session.endsNextDay) return 0
+  // Date-only strings are parsed in UTC, so each calendar day counts once even on DST boundaries.
+  return session.endDate ? (Date.parse(session.endDate) - Date.parse(session.date)) / 86400000 : 1
+}
+
+export function endDayLabel(session) {
+  const days = endDayOffset(session)
+  if (!days) return ''
+  return days === 1 ? 'في اليوم التالي' : `يوم ${session.endDate}`
 }
 
 export function sessionEndMinutes(session) {
-  return minutes(session.end) + (session.endsNextDay ? minutesPerDay : 0)
+  return minutes(session.end) + endDayOffset(session) * minutesPerDay
 }
 
 export function sessionEndsNextDay(session) {

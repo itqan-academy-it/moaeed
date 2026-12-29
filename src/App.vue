@@ -7,9 +7,9 @@ import {
 import itqanLogo from './assets/itqan-logo.png'
 import quranStudyHero from './assets/itqan-quran-hero.webp'
 import {
-  addDays, compareSessionTimes, copySessionToDate, dateKey, dayNames, dayOfMonth, formatTime, hasAssignedTeacher, hijriCalendar,
+  addDays, compareSessionTimes, copySessionToDate, dateKey, dayNames, dayOfMonth, endDayLabel, endDayOffset, formatTime, hasAssignedTeacher, hijriCalendar,
   hourHeight, layoutDay, longDate, minutes, minutesPerDay, normalizeSessionColor, roomUrl, sessionColors,
-  sessionEndFromDuration, sessionEndMinutes, sessionEndsNextDay, sessionSeriesId, toClockTime, toStoredTime, weekLabel, weekStart,
+  sessionDuration, sessionEndMinutes, sessionEndsNextDay, sessionSeriesId, timingFromInput, toClockTime, toStoredTime, weekLabel, weekStart,
 } from './calendar.js'
 import {
   changeRoom, createRoom, deleteExamples, deleteSession, deleteSessionsOnDate, readTeachers, replaceWeek, writeSession, writeSessionCopies,
@@ -17,6 +17,7 @@ import {
 import RoomManager from './RoomManager.vue'
 import TeacherManager from './TeacherManager.vue'
 import { useSchedule } from './useSchedule.js'
+import { browserTimeZone, zonedTime, zoneOption } from './timeZones.js'
 import { formatWhatsAppDay } from './whatsapp.js'
 
 const viewerModals = ['details', 'sign-in', 'share-day']
@@ -36,6 +37,8 @@ const {
   ready, canEdit, busy, saving, loadError, writeError, canImport, signIn, signOut, refresh, applyChange, importLocal,
 } = useSchedule(firstDay.value, () => modal.value !== null && !viewerModals.includes(modal.value))
 const sessions = computed(() => schedule.value.sessions)
+const timeZones = computed(() => schedule.value.timeZones ?? [])
+const browserZoneLabel = computed(() => timeZones.value.find(zone => zone.iana_name === browserTimeZone)?.label ?? browserTimeZone)
 const roomOptions = computed(() => schedule.value.rooms)
 const assignedRooms = computed(() => new Set(sessions.value.map(session => session.room)))
 const canManageTeachers = computed(() => cloudConfigured && canEdit.value)
@@ -59,17 +62,26 @@ const copyWeek = computed(() => copyDate.value && copyDate.value >= earliestCopy
 const repeatSelection = ref([])
 const dayToDelete = ref(null)
 const dayToShare = ref(null)
+const messageZoneId = ref('')
+const messageZone = computed(() => timeZones.value.find(zone => zone.id === messageZoneId.value))
 const messageField = ref(null)
 const copyStatus = ref('')
 const draft = ref({})
+const draftTeacher = computed(() => teachers.value.find(teacher => teacher.id === draft.value.teacherId))
 const draftTiming = computed(() => {
-  const { start, durationHours, durationMinutes } = draft.value
+  const { date, start, durationHours, durationMinutes, startsAt } = draft.value
   if (!start || start.hour === '' || start.minute === '') return null
   if (!Number.isInteger(durationHours) || durationHours < 0 || !Number.isInteger(durationMinutes) || durationMinutes < 0 || durationMinutes > 59) return null
 
-  const storedStart = toStoredTime(start)
-  const ending = sessionEndFromDuration(storedStart, durationHours * 60 + durationMinutes)
-  return ending ? { start: storedStart, ...ending } : null
+  return timingFromInput(date, toStoredTime(start), durationHours * 60 + durationMinutes, startsAt)
+})
+const teacherPreview = computed(() => {
+  if (draft.value.teacherPending || !draftTiming.value || !draftTeacher.value) return ''
+  const zone = timeZones.value.find(zone => zone.id === draftTeacher.value.time_zone)
+  if (!zone) return ''
+  const local = zonedTime(draftTiming.value.startsAt, zone)
+  const day = longDate(new Date(`${local.date}T12:00:00`))
+  return `موعد المعلّم بتوقيت ${zone.label} يوم ${day}، ${formatTime(local.time)}`
 })
 const formError = ref('')
 const email = ref('')
@@ -132,7 +144,7 @@ const repeatOptions = computed(() => selected.value ? repeatIntervals.map(({ day
 const repeatWeekStart = computed(() => selectedDate.value ? addDays(weekStart(selectedDate.value), repeatWeekOffset.value) : null)
 const repeatWeekDays = computed(() => repeatWeekStart.value ? dayNames.map((name, index) =>
   makeRepeatOption(addDays(repeatWeekStart.value, index), name)) : [])
-const availableRepeatDays = computed(() => repeatWeekDays.value.filter(day => !day.exists))
+const availableRepeatDays = computed(() => repeatWeekDays.value.filter(day => day.copy && !day.exists))
 const selectedCopies = computed(() => availableRepeatDays.value.filter(day => repeatSelection.value.includes(day.copy.date)).map(day => day.copy))
 const allRepeatDaysSelected = computed(() => availableRepeatDays.value.length > 0 && selectedCopies.value.length === availableRepeatDays.value.length)
 const daySessionCounts = computed(() => {
@@ -142,7 +154,8 @@ const daySessionCounts = computed(() => {
 })
 const deleteDayCount = computed(() => daySessionCounts.value.get(dayToDelete.value?.key) ?? 0)
 const shareableDays = computed(() => new Set(weeklySessions.value.filter(hasAssignedTeacher).map(session => session.date)))
-const whatsAppMessage = computed(() => dayToShare.value ? formatWhatsAppDay(dayToShare.value, weeklySessions.value) : '')
+const whatsAppMessage = computed(() => dayToShare.value && messageZone.value
+  ? formatWhatsAppDay(dayToShare.value, weeklySessions.value, messageZone.value) : '')
 const hasExamples = computed(() => sessions.value.some(session => session.demo))
 const summary = computed(() => {
   const count = visibleSessions.value.length
@@ -254,7 +267,7 @@ async function openModal(kind) {
 function openForm(session = null, { date, start = '09:00' } = {}) {
   selectedId.value = session?.id ?? null
   const defaultDate = isNarrow.value && view.value === 'week' ? activeDate.value.key : dateKey(isCurrentWeek.value ? today.value : firstDay.value)
-  const duration = session ? sessionEndMinutes(session) - minutes(session.start) : 60
+  const duration = session ? sessionDuration(session) : 60
   draft.value = {
     title: '', date: date ?? defaultDate,
     teacher: '', teacherId: null, coordinator: '', link: '',
@@ -288,6 +301,7 @@ function canShareDay(day) {
 function openShareDay(day) {
   if (!canShareDay(day)) return
   dayToShare.value = day
+  messageZoneId.value = ''
   copyStatus.value = ''
   openModal('share-day')
 }
@@ -327,7 +341,7 @@ async function saveSession() {
   const editing = selectedId.value !== null
   const link = (entry.link || '').trim()
   const teacherId = cloudConfigured && !entry.teacherPending ? entry.teacherId : null
-  const teacherName = teachers.value.find(teacher => teacher.id === teacherId)?.name ?? entry.teacher
+  const teacherName = draftTeacher.value?.name ?? entry.teacher
   const session = {
     id: entry.id,
     date: entry.date, ...draftTiming.value,
@@ -341,7 +355,7 @@ async function saveSession() {
   else if (!entry.teacherPending && !session.teacher) formError.value = cloudConfigured
     ? 'اختر معلّمًا من القائمة أو فعّل خيار «المعلّم غير محدّد».'
     : 'أدخل اسم المعلّم أو اختر «المعلّم غير محدّد».'
-  else if (!draftTiming.value) formError.value = 'أدخل مدة أكبر من صفر تنتهي في يوم البدء أو اليوم التالي.'
+  else if (!draftTiming.value) formError.value = 'اختر وقتًا صالحًا بتوقيت المتصفح ومدة أكبر من صفر وأقل من 48 ساعة.'
   else if (session.room && !roomOptions.value.includes(session.room)) formError.value = 'اختر غرفة من القائمة.'
   else if (!link) formError.value = 'أدخل رابط الغرفة.'
   else if (!session.link) formError.value = 'أدخل رابطًا صالحًا يبدأ بـ https:// أو http://.'
@@ -361,8 +375,9 @@ async function saveSession() {
 }
 
 function makeRepeatOption(date, label) {
-  const copy = copySessionToDate(selected.value, dateKey(date))
-  return { label, date, copy, exists: repeatDatesUsed.value.has(copy.date) }
+  const key = dateKey(date)
+  const copy = copySessionToDate(selected.value, key)
+  return { label, date, key, copy, exists: repeatDatesUsed.value.has(key) }
 }
 
 function chooseRepeatWeek(offset) {
@@ -389,11 +404,16 @@ async function copySelectedWeek() {
   if (!copyWeek.value || !sourceSessions.value.length || !canEdit.value || busy.value || !ready.value) return
   const target = dateKey(copyWeek.value)
   const targetDates = new Map(dates.value.map((day, index) => [day.key, dateKey(addDays(copyWeek.value, index))]))
+  const copies = sourceSessions.value.map(session => copySessionToDate(session, targetDates.get(session.date)))
+  if (copies.some(copy => !copy)) {
+    writeError.value = 'يوجد موعد غير متاح في الأسبوع المستهدف بسبب تغيير الساعة. اختر أسبوعًا آخر أو عدّل الموعد.'
+    return
+  }
   const replaced = new Set(destinationSessions.value.map(session => session.id))
   const saved = await applyChange(state => ({
     ...state,
-    sessions: [...state.sessions.filter(session => !replaced.has(session.id)), ...sourceSessions.value.map(session => ({
-      ...session, id: crypto.randomUUID(), date: targetDates.get(session.date), demo: false,
+    sessions: [...state.sessions.filter(session => !replaced.has(session.id)), ...copies.map(session => ({
+      ...session, id: crypto.randomUUID(),
     }))],
   }), () => replaceWeek(dateKey(firstDay.value), target, [...replaced]))
   if (!saved) {
@@ -525,7 +545,7 @@ function blockStyle(block) {
       </div>
       <div class="hero-copy">
         <h1>جدول حلقات القرآن</h1>
-        <p aria-live="polite">{{ summary }}</p>
+        <p aria-live="polite">{{ summary }} · المواعيد بتوقيت المتصفح ({{ browserZoneLabel }})</p>
         <div v-if="canEdit" class="heading-actions">
           <button class="button primary" type="button" :disabled="busy" @click="openForm()">
             <Plus :size="20" /> إضافة حلقة
@@ -677,15 +697,15 @@ function blockStyle(block) {
                   :class="{ 'needs-link': !roomUrl(block.session.link), 'teacher-pending': !hasAssignedTeacher(block.session), compact: block.height < 37, short: block.height < 65 }"
                   :style="blockStyle(block)">
                   <button type="button" class="session-card"
-                    :aria-label="`${block.session.title}، من ${formatTime(block.session.start)} إلى ${formatTime(block.session.end)}${sessionEndsNextDay(block.session) ? ' في اليوم التالي' : ''}${hasAssignedTeacher(block.session) ? '' : `، ${pendingTeacherLabel}`}`"
+                    :aria-label="`${block.session.title}، من ${formatTime(block.session.start)} إلى ${formatTime(block.session.end)} ${endDayLabel(block.session)} بتوقيت ${browserZoneLabel}${hasAssignedTeacher(block.session) ? '' : `، ${pendingTeacherLabel}`}`"
                     @click="openSessionModal(block.session)">
                     <strong class="session-title">
                       <CircleAlert v-if="block.height < 52 && !hasAssignedTeacher(block.session)" :size="12"
                         class="teacher-status-icon" aria-hidden="true" />
-                      <abbr v-if="sessionEndsNextDay(block.session)" title="ينتهي في اليوم التالي" dir="ltr" aria-hidden="true">+1</abbr>
+                      <abbr v-if="sessionEndsNextDay(block.session)" :title="endDayLabel(block.session)" dir="ltr" aria-hidden="true">+{{ endDayOffset(block.session) }}</abbr>
                       {{ block.session.title }}
                     </strong>
-                    <span v-if="block.height >= 37" class="card-row session-time">
+                    <span v-if="block.height >= 37" class="card-row session-time" :title="`بتوقيت ${browserZoneLabel}`">
                       <Clock3 :size="13" />
                       <span class="time-range" dir="rtl"><bdi dir="ltr">{{ formatTime(block.session.start) }}</bdi> – <bdi
                           dir="ltr">{{ formatTime(block.session.end) }}</bdi></span>
@@ -755,7 +775,7 @@ function blockStyle(block) {
               <span class="agenda-time">
                 <Clock3 :size="16" /><span class="time-range" dir="rtl"><bdi dir="ltr">{{ formatTime(session.start)
                 }}</bdi> – <bdi dir="ltr">{{ formatTime(session.end) }}</bdi></span>
-                <small v-if="sessionEndsNextDay(session)">اليوم التالي</small>
+                <small v-if="sessionEndsNextDay(session)">{{ endDayLabel(session) }}</small>
               </span>
               <strong>{{ session.title }}</strong>
               <span v-if="!hasAssignedTeacher(session)" class="agenda-detail teacher-status">
@@ -857,8 +877,9 @@ function blockStyle(block) {
               <label><input v-model="draft.durationMinutes" type="number" min="0" max="59" required /> دقيقة</label>
             </div>
           </fieldset>
-          <output v-if="draftTiming" class="session-end-preview date-secondary">
-            الانتهاء {{ formatTime(draftTiming.end) }}{{ draftTiming.endsNextDay ? ' في اليوم التالي' : '' }}
+          <output class="session-end-preview date-secondary">
+            بتوقيت المتصفح ({{ browserZoneLabel }})
+            <template v-if="draftTiming"> · الانتهاء {{ formatTime(draftTiming.end) }} {{ endDayLabel(draftTiming) }}</template>
           </output>
         </div>
         <div class="teacher-field">
@@ -881,6 +902,7 @@ function blockStyle(block) {
           <p v-if="cloudConfigured && teachersLoading" class="date-secondary" role="status">جارٍ تحميل المعلّمين…</p>
           <p v-else-if="cloudConfigured && teachersError" class="form-error" role="alert">{{ teachersError }}</p>
           <p v-else-if="cloudConfigured && !teachers.length" class="date-secondary">يمكن إضافة معلّم من «إدارة المعلّمين».</p>
+          <p v-else-if="teacherPreview" class="date-secondary" role="status">{{ teacherPreview }}</p>
           <label class="teacher-pending-option">
             <input v-model="draft.teacherPending" type="checkbox" /> {{ pendingTeacherLabel }}
           </label>
@@ -916,7 +938,7 @@ function blockStyle(block) {
       <RoomManager v-else-if="modal === 'rooms'" :rooms="roomOptions" :assigned-rooms="assignedRooms"
         :busy="busy || !ready" :add-room="addRoom" :rename-room="replaceRoom" :delete-room="replaceRoom" />
 
-      <TeacherManager v-else-if="modal === 'teachers' && canManageTeachers" :teachers="teachers"
+      <TeacherManager v-else-if="modal === 'teachers' && canManageTeachers" :teachers="teachers" :time-zones="timeZones"
         :loading="teachersLoading" :load-error="teachersError" :reload="refreshAfterTeacherChange" />
 
       <template v-else-if="modal === 'import'">
@@ -947,7 +969,8 @@ function blockStyle(block) {
             <dd>
               <span class="time-range" dir="rtl"><bdi dir="ltr">{{ formatTime(selected.start) }}</bdi> – <bdi
                   dir="ltr">{{ formatTime(selected.end) }}</bdi></span>
-              <span v-if="sessionEndsNextDay(selected)" class="date-secondary">ينتهي في اليوم التالي</span>
+              <span class="date-secondary">بتوقيت المتصفح ({{ browserZoneLabel }})</span>
+              <span v-if="sessionEndsNextDay(selected)" class="date-secondary">ينتهي {{ endDayLabel(selected) }}</span>
             </dd>
           </div>
           <div>
@@ -997,11 +1020,12 @@ function blockStyle(block) {
         <p class="confirm-copy">{{ selected.title }}</p>
         <template v-if="roomUrl(selected.link)">
           <div class="repeat-options">
-            <button v-for="option in repeatOptions" :key="option.copy.id" type="button" class="button secondary"
-              :disabled="busy || !ready || option.exists" @click="repeatSessions([option.copy])">
+            <button v-for="option in repeatOptions" :key="option.key" type="button" class="button secondary"
+              :disabled="busy || !ready || option.exists || !option.copy" @click="repeatSessions([option.copy])">
               <span>{{ option.label }}</span>
-              <time :datetime="option.copy.date">{{ longDate(option.date, dateCalendar) }}</time>
+              <time :datetime="option.key">{{ longDate(option.date, dateCalendar) }}</time>
               <span v-if="option.exists" class="date-secondary">مكرّرة بالفعل</span>
+              <span v-else-if="!option.copy" class="date-secondary">التوقيت غير متاح بسبب تغيير الساعة</span>
             </button>
           </div>
           <section class="repeat-week" aria-labelledby="repeat-week-title">
@@ -1021,11 +1045,11 @@ function blockStyle(block) {
             <p class="date-secondary" aria-live="polite">{{ weekLabel(repeatWeekStart, addDays(repeatWeekStart, 6),
               dateCalendar) }}</p>
             <div class="repeat-week-days" role="group" aria-label="أيام التكرار">
-              <label v-for="day in repeatWeekDays" :key="day.copy.date" class="repeat-week-day"
-                :class="{ unavailable: day.exists }">
+              <label v-for="day in repeatWeekDays" :key="day.key" class="repeat-week-day"
+                :class="{ unavailable: day.exists || !day.copy }">
                 <span>{{ day.label }}</span>
-                <time :datetime="day.copy.date">{{ dayOfMonth(day.date, dateCalendar) }}</time>
-                <input v-model="repeatSelection" type="checkbox" :value="day.copy.date" :disabled="busy || day.exists"
+                <time :datetime="day.key">{{ dayOfMonth(day.date, dateCalendar) }}</time>
+                <input v-model="repeatSelection" type="checkbox" :value="day.key" :disabled="busy || day.exists || !day.copy"
                   :aria-label="`${longDate(day.date, dateCalendar)}${day.exists ? '، الحلقة مجدولة' : ''}`" />
               </label>
             </div>
@@ -1047,6 +1071,14 @@ function blockStyle(block) {
 
       <template v-else-if="modal === 'share-day' && dayToShare">
         <p class="share-date">{{ longDate(dayToShare.date, dateCalendar) }}</p>
+        <div class="room-form message-zone">
+          <label>بأي توقيت تظهر المواعيد للناس في الرسالة؟
+            <select v-model="messageZoneId" required @change="copyStatus = ''">
+              <option disabled value="">اختر توقيت الرسالة</option>
+              <option v-for="zone in timeZones" :key="zone.id" :value="zone.id">{{ zoneOption(zone, dayToShare.date) }}</option>
+            </select>
+          </label>
+        </div>
         <template v-if="whatsAppMessage">
           <textarea ref="messageField" class="share-message" aria-label="نص رسالة واتساب" :value="whatsAppMessage"
             rows="14" readonly></textarea>
@@ -1057,7 +1089,8 @@ function blockStyle(block) {
           </div>
           <p v-if="user && copyStatus" class="share-copy-status" role="status">{{ copyStatus }}</p>
         </template>
-        <p v-else>لا توجد حلقات لها معلّمون محدّدون للمشاركة في هذا اليوم.</p>
+        <p v-else-if="messageZone">لا توجد حلقات لها معلّمون محدّدون للمشاركة في هذا اليوم.</p>
+        <p v-else class="date-secondary">ستظهر حلقات اليوم المحدد بتاريخها ووقتها في المنطقة التي تختارها.</p>
       </template>
 
       <template v-else-if="modal === 'delete-day' && dayToDelete">

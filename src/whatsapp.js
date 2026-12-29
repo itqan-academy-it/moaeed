@@ -1,4 +1,5 @@
-import { compareSessionTimes, dateLabel, hasAssignedTeacher, hijriCalendar, roomUrl, sessionEndsNextDay, toClockTime } from './calendar.js'
+import { dateLabel, dayNames, endDayLabel, hasAssignedTeacher, hijriCalendar, roomUrl, toClockTime } from './calendar.js'
+import { zonedTime } from './timeZones.js'
 
 const academy = 'أكاديمية إتقان'
 const verse = 'وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِنْ مُدَّكِرٍ'
@@ -28,7 +29,7 @@ function formatMessageTime(time) {
 function formatSession(session, link) {
   const teacher = oneLine(session.teacher)
   const coordinator = oneLine(session.coordinator)
-  const nextDay = sessionEndsNextDay(session) ? ' (اليوم التالي)' : ''
+  const nextDay = session.endsNextDay ? ` (${endDayLabel(session)})` : ''
   return [
     `▫️ ${bold(session.title)}`,
     `⏰ من ${formatMessageTime(session.start)} إلى ${formatMessageTime(session.end)}${nextDay}`,
@@ -46,11 +47,9 @@ function formatRoom(name, sessions) {
   return `${header}\n\n${sessionList}`
 }
 
-export function formatWhatsAppDay(day, schedule) {
-  const sessions = schedule.filter(session => session.date === day.key && hasAssignedTeacher(session))
-    .sort(compareSessionTimes)
-  if (!sessions.length) return ''
-
+function formatDay(dateKey, sessions) {
+  const date = new Date(`${dateKey}T12:00:00`)
+  const name = dayNames[(date.getDay() + 1) % 7]
   const rooms = new Map()
   for (const session of sessions) {
     const name = oneLine(session.room)
@@ -59,16 +58,36 @@ export function formatWhatsAppDay(day, schedule) {
   }
   const names = [...rooms.keys()].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }))
   if (rooms.has('')) names.push('')
+  const heading = `🗓️ ${bold(name)} · ${dateLabel(date, hijriCalendar)}\n${dateLabel(date)}`
+  const roomList = names.map(name => formatRoom(name, rooms.get(name))).join(roomDivider)
+  return `${heading}\n\n${roomList}`
+}
+
+export function formatWhatsAppDay(day, schedule, zone) {
+  if (!zone) return ''
+  // Share exactly the sessions selected in the browser. In the recipients'
+  // zone these may start on different days, even in a different week.
+  const sessions = schedule.filter(session => session.date === day.key && hasAssignedTeacher(session))
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+  if (!sessions.length) return ''
+  const days = new Map()
+  for (const session of sessions) {
+    const start = zonedTime(session.startsAt, zone)
+    const end = zonedTime(session.endsAt, zone)
+    if (!days.has(start.date)) days.set(start.date, [])
+    days.get(start.date).push({
+      ...session, date: start.date, start: start.time, end: end.time, endDate: end.date, endsNextDay: start.date !== end.date,
+    })
+  }
 
   const header = [
     `🌿 ${bold(verse)}`,
     '',
     bold(academy),
     bold('جدول حلقات القرآن الكريم للرجال'),
-    `🗓️ ${bold(day.name)} · ${dateLabel(day.date, hijriCalendar)}`,
-    dateLabel(day.date),
+    `🕒 ${bold(`جميع المواعيد بتوقيت ${zone.label}`)}`,
   ].join('\n')
 
-  const roomList = names.map(name => formatRoom(name, rooms.get(name))).join(roomDivider)
-  return [header, roomList, 'بارك الله فيكم وفي أوقاتكم.'].join('\n\n')
+  const sections = [...days].map(([date, entries]) => formatDay(date, entries))
+  return [header, ...sections, 'بارك الله فيكم وفي أوقاتكم.'].join('\n\n')
 }
