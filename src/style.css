@@ -231,6 +231,43 @@ h1, h2, h3, p { margin: 0; }
 .calendar-switch { border-color: #ecdfd2; background: #f7efe6; }
 .calendar-switch button { min-width: 32px; padding-inline: 5px; }
 
+.staff-search { position: relative; flex: 1 1 16rem; min-width: 0; max-width: 24rem; }
+.staff-search > input {
+  width: 100%;
+  min-height: 40px;
+  padding: 5px 36px;
+  padding-inline-end: 44px;
+  border: 1px solid #e0cfd8;
+  border-radius: 10px;
+  background: white;
+  color: #51464b;
+  font-size: .875rem;
+}
+.staff-search > input::-webkit-search-cancel-button { appearance: none; }
+.staff-search > input:hover { border-color: #b88ca2; }
+.staff-search > input:focus-visible { outline: 2px solid #a3516d; outline-offset: 1px; }
+.staff-search-icon {
+  position: absolute;
+  inset-inline-start: 11px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: var(--accent);
+  pointer-events: none;
+}
+.staff-search-clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  width: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+}
+.staff-search-clear:hover { color: var(--accent); }
+
 .select-field { display: block; position: relative; min-width: 0; }
 .room-filter { flex: 1 1 0; max-width: 17rem; }
 .select-field > select {
@@ -761,7 +798,7 @@ h1, h2, h3, p { margin: 0; }
   .icon-button { width: 44px; height: 44px; }
   .week-navigation button, .view-switch button, .manage-rooms, .room-list .button { min-height: 44px; }
   .calendar-switch button { min-width: 44px; }
-  .room-filter > select { min-height: 52px; }
+  .room-filter > select, .staff-search > input { min-height: 52px; }
   .agenda-row { --action-size: 44px; --action-inset: 6px; }
   .day-actions .button, .agenda-day-heading .button, .repeat-week-controls > .button { min-height: 44px; }
 }
@@ -803,6 +840,8 @@ h1, h2, h3, p { margin: 0; }
   .page-heading .primary svg { width: 17px; }
   .toolbar-week, .toolbar-controls { padding-inline: 12px; }
   .toolbar-week { padding-block: 11px; }
+  .toolbar-controls { flex-wrap: wrap; }
+  .staff-search { flex-basis: 100%; max-width: none; }
   .toolbar-date h2 { font-size: 1.05rem; }
   .week-navigation .week-step { min-width: 44px; padding-inline: 0; }
   .week-step span { display: none; }

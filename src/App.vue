@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowUpRight, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Columns3,
-  Copy, DoorOpen, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, ShieldCheck, Trash2, UserRound, X,
+  Copy, DoorOpen, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, Search, ShieldCheck, Trash2, UserRound, X,
 } from 'lucide-vue-next'
 import quranStudyHero from './assets/quran-study-hero.jpg'
 import {
@@ -37,6 +37,10 @@ const sessions = computed(() => schedule.value.sessions)
 const roomOptions = computed(() => schedule.value.rooms)
 const assignedRooms = computed(() => new Set(sessions.value.map(session => session.room)))
 const roomFilter = ref(null)
+const staffSearch = ref('')
+const staffSearchField = ref(null)
+const staffQuery = computed(() => normalizeName(staffSearch.value))
+const hasFilters = computed(() => roomFilter.value !== null || Boolean(staffQuery.value))
 const dialog = ref(null)
 const sessionTitle = ref(null)
 const selectedId = ref(null)
@@ -75,19 +79,22 @@ const dateRanges = computed(() => {
   const last = dates.value[6].date
   return [weekLabel(first, last, dateCalendar.value), weekLabel(first, last, alternateCalendar.value)]
 })
-const activeDate = computed(() => dates.value.find(day => day.key === chosenDay.value)
-  ?? dates.value.find(day => day.key === todayKey.value)
-  ?? dates.value[0])
 const weeklySessions = computed(() => {
   const keys = new Set(dates.value.map(day => day.key))
   return sessions.value.filter(session => keys.has(session.date)
     && (roomFilter.value === null || (session.room || '') === roomFilter.value))
     .sort(compareSessionTimes)
 })
-const firstHour = computed(() => weeklySessions.value.reduce(
+const visibleSessions = computed(() => {
+  const query = staffQuery.value
+  if (!query) return weeklySessions.value
+  return weeklySessions.value.filter(({ teacher, coordinator }) =>
+    normalizeName(teacher).includes(query) || normalizeName(coordinator).includes(query))
+})
+const firstHour = computed(() => visibleSessions.value.reduce(
   (earliest, session) => Math.min(earliest, Math.floor(minutes(session.start) / 60)), 8,
 ))
-const lastHour = computed(() => weeklySessions.value.reduce(
+const lastHour = computed(() => visibleSessions.value.reduce(
   (latest, session) => Math.max(latest, Math.ceil(Math.min(sessionEndMinutes(session), minutesPerDay) / 60)), 17,
 ))
 const hours = computed(() => Array.from(
@@ -95,10 +102,16 @@ const hours = computed(() => Array.from(
 ))
 const timelineHeight = computed(() => hours.value.length * hourHeight)
 const days = computed(() => dates.value.map(day => {
-  const entries = weeklySessions.value.filter(session => session.date === day.key)
+  const entries = visibleSessions.value.filter(session => session.date === day.key)
   return { ...day, entries, blocks: layoutDay(entries, firstHour.value, timelineHeight.value) }
 }))
 const agendaDays = computed(() => days.value.filter(day => day.entries.length))
+const activeDate = computed(() => {
+  const day = days.value.find(day => day.key === chosenDay.value)
+    ?? days.value.find(day => day.key === todayKey.value)
+    ?? days.value[0]
+  return staffQuery.value && !day.entries.length ? agendaDays.value[0] ?? day : day
+})
 const calendarDays = computed(() => isNarrow.value ? days.value.filter(day => day.key === activeDate.value.key) : days.value)
 const selected = computed(() => sessions.value.find(session => session.id === selectedId.value))
 const selectedDate = computed(() => selected.value ? new Date(`${selected.value.date}T12:00:00`) : null)
@@ -125,9 +138,9 @@ const shareableDays = computed(() => new Set(weeklySessions.value.filter(hasAssi
 const whatsAppMessage = computed(() => dayToShare.value ? formatWhatsAppDay(dayToShare.value, weeklySessions.value) : '')
 const hasExamples = computed(() => sessions.value.some(session => session.demo))
 const summary = computed(() => {
-  const count = weeklySessions.value.length
+  const count = visibleSessions.value.length
   const week = isCurrentWeek.value ? 'هذا الأسبوع' : 'في الأسبوع المحدد'
-  if (count === 0) return roomFilter.value === null ? `لا توجد حلقات مجدولة ${week}` : `لا توجد حلقات مطابقة ${week}`
+  if (count === 0) return hasFilters.value ? `لا توجد حلقات مطابقة ${week}` : `لا توجد حلقات مجدولة ${week}`
   if (count === 1) return `حلقة واحدة مجدولة ${week}`
   if (count === 2) return `حلقتان مجدولتان ${week}`
   return count <= 10 ? `${count} حلقات مجدولة ${week}` : `${count} حلقة مجدولة ${week}`
@@ -158,6 +171,15 @@ watch(selected, session => {
 watch(roomOptions, rooms => {
   if (roomFilter.value && !rooms.includes(roomFilter.value)) roomFilter.value = null
 })
+
+function normalizeName(name) {
+  return (name ?? '').normalize('NFKD').replace(/[\p{M}ـ]/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
+}
+
+function clearStaffSearch() {
+  staffSearch.value = ''
+  staffSearchField.value?.focus()
+}
 
 function updateScreen(event) {
   isNarrow.value = event.matches
@@ -515,6 +537,15 @@ function blockStyle(block) {
           </button>
         </div>
         <div class="toolbar-controls">
+          <div class="staff-search" role="search" aria-label="البحث في حلقات الأسبوع">
+            <Search :size="17" class="staff-search-icon" aria-hidden="true" />
+            <input ref="staffSearchField" v-model="staffSearch" type="search" autocomplete="off"
+              aria-label="البحث باسم المعلّمة أو المشرفة" placeholder="ابحثي باسم المعلّمة أو المشرفة" />
+            <button v-if="staffSearch" type="button" class="staff-search-clear" aria-label="مسح البحث"
+              @click="clearStaffSearch">
+              <X :size="16" aria-hidden="true" />
+            </button>
+          </div>
           <span class="select-field room-filter" :class="{ 'is-filtered': roomFilter !== null }">
             <DoorOpen :size="17" class="room-filter-icon" aria-hidden="true" />
             <select v-model="roomFilter" aria-label="تصفية حسب الغرفة">
@@ -535,14 +566,16 @@ function blockStyle(block) {
         </div>
       </div>
 
-      <div v-if="roomFilter !== null && !weeklySessions.length && (view !== 'week' || !canEdit)" class="empty-state">
+      <div v-if="hasFilters && !visibleSessions.length && (staffQuery || view !== 'week' || !canEdit)" class="empty-state">
         <BookOpen :size="29" aria-hidden="true" />
         <p>لا توجد حلقات مطابقة في هذا الأسبوع.</p>
-        <button type="button" class="button secondary" @click="roomFilter = null">عرض كل الغرف</button>
+        <button v-if="staffQuery" type="button" class="button secondary" @click="clearStaffSearch">مسح البحث</button>
+        <button v-else type="button" class="button secondary" @click="roomFilter = null">عرض كل الغرف</button>
       </div>
       <template v-else-if="view === 'week'">
         <div v-if="isNarrow" class="day-picker" role="group" aria-label="أيام الأسبوع">
           <button v-for="day in days" :key="day.key" type="button" :class="{ 'has-sessions': day.entries.length }"
+            :disabled="Boolean(staffQuery) && !day.entries.length"
             :aria-pressed="day.key === activeDate.key" :aria-current="day.key === todayKey ? 'date' : undefined"
             :aria-label="`${day.label}${day.entries.length ? `، عدد الحلقات ${day.entries.length}` : ''}`"
             @click="chosenDay = day.key">
