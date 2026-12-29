@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowUpRight, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Columns3,
-  Copy, DoorOpen, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, Search, ShieldCheck, Trash2, UserRound, X,
+  Copy, DoorOpen, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, Search, ShieldCheck, Trash2, UserRound, UsersRound, X,
 } from 'lucide-vue-next'
 import itqanLogo from './assets/itqan-logo.png'
 import quranStudyHero from './assets/itqan-quran-hero.webp'
@@ -12,9 +12,10 @@ import {
   sessionEndFromDuration, sessionEndMinutes, sessionEndsNextDay, sessionSeriesId, toClockTime, toStoredTime, weekLabel, weekStart,
 } from './calendar.js'
 import {
-  changeRoom, createRoom, deleteExamples, deleteSession, deleteSessionsOnDate, replaceWeek, writeSession, writeSessionCopies,
+  changeRoom, createRoom, deleteExamples, deleteSession, deleteSessionsOnDate, readTeachers, replaceWeek, writeSession, writeSessionCopies,
 } from './cloudSchedule.js'
 import RoomManager from './RoomManager.vue'
+import TeacherManager from './TeacherManager.vue'
 import { useSchedule } from './useSchedule.js'
 import { formatWhatsAppDay } from './whatsapp.js'
 
@@ -37,6 +38,11 @@ const {
 const sessions = computed(() => schedule.value.sessions)
 const roomOptions = computed(() => schedule.value.rooms)
 const assignedRooms = computed(() => new Set(sessions.value.map(session => session.room)))
+const canManageTeachers = computed(() => cloudConfigured && canEdit.value)
+const teachers = ref([])
+const teachersLoading = ref(false)
+const teachersError = ref('')
+let teacherLoadVersion = 0
 const roomFilter = ref(null)
 const staffSearch = ref('')
 const staffSearchField = ref(null)
@@ -152,6 +158,7 @@ const modalTitle = computed(() => {
   if (modal.value === 'delete') return 'حذف الحلقة'
   if (modal.value === 'examples') return 'مسح الحلقات التجريبية'
   if (modal.value === 'rooms') return 'إدارة الغرف'
+  if (modal.value === 'teachers') return 'إدارة المعلّمين'
   if (modal.value === 'import') return 'استيراد الجدول المحلي'
   if (modal.value === 'sign-in') return 'تسجيل الدخول'
   if (modal.value === 'repeat') return 'تكرار الحلقة'
@@ -172,6 +179,34 @@ watch(selected, session => {
 watch(roomOptions, rooms => {
   if (roomFilter.value && !rooms.includes(roomFilter.value)) roomFilter.value = null
 })
+watch([modal, canManageTeachers, user], ([kind, allowed, account], [, , previousAccount]) => {
+  if (!allowed || account?.id !== previousAccount?.id) {
+    teacherLoadVersion++
+    teachers.value = []
+    teachersLoading.value = false
+    teachersError.value = ''
+  }
+  if (allowed && (kind === 'teachers' || kind === 'form')) refreshTeachers()
+})
+
+async function refreshTeachers() {
+  if (!canManageTeachers.value) return
+  const version = ++teacherLoadVersion
+  teachersLoading.value = true
+  teachersError.value = ''
+  try {
+    const directory = await readTeachers()
+    if (version === teacherLoadVersion) teachers.value = directory
+  } catch {
+    if (version === teacherLoadVersion) teachersError.value = 'تعذّر تحميل قائمة المعلّمين.'
+  } finally {
+    if (version === teacherLoadVersion) teachersLoading.value = false
+  }
+}
+
+async function refreshAfterTeacherChange(scheduleChanged) {
+  await Promise.all([refreshTeachers(), scheduleChanged ? refresh() : null])
+}
 
 function normalizeName(name) {
   return (name ?? '').normalize('NFKD').replace(/[\p{M}ـ]/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
@@ -201,6 +236,7 @@ function goToToday() {
 
 async function openModal(kind) {
   if (!canEdit.value && !viewerModals.includes(kind)) return
+  if (kind === 'teachers' && !canManageTeachers.value) return
   if (kind === 'copy-week') copyDate.value = earliestCopyDate.value
   if (kind === 'sign-in') authError.value = ''
   if (kind === 'repeat') {
@@ -221,7 +257,7 @@ function openForm(session = null, { date, start = '09:00' } = {}) {
   const duration = session ? sessionEndMinutes(session) - minutes(session.start) : 60
   draft.value = {
     title: '', date: date ?? defaultDate,
-    teacher: '', coordinator: '', link: '',
+    teacher: '', teacherId: null, coordinator: '', link: '',
     ...session,
     id: session?.id ?? globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
     teacherPending: Boolean(session && !hasAssignedTeacher(session)),
@@ -290,17 +326,21 @@ async function saveSession() {
   const entry = draft.value
   const editing = selectedId.value !== null
   const link = (entry.link || '').trim()
+  const teacherId = cloudConfigured && !entry.teacherPending ? entry.teacherId : null
+  const teacherName = teachers.value.find(teacher => teacher.id === teacherId)?.name ?? entry.teacher
   const session = {
     id: entry.id,
     date: entry.date, ...draftTiming.value,
-    title: entry.title.trim(), teacher: entry.teacherPending ? '' : (entry.teacher || '').trim(),
+    title: entry.title.trim(), teacher: entry.teacherPending ? '' : (teacherName || '').trim(), teacherId,
     coordinator: (entry.coordinator || '').trim(),
     room: entry.room || '', link: roomUrl(link),
     color: normalizeSessionColor(entry.color),
   }
 
   if (!session.title) formError.value = 'أدخل اسم الحلقة.'
-  else if (!entry.teacherPending && !session.teacher) formError.value = 'أدخل اسم المعلّم أو اختر «المعلّم غير محدّد».'
+  else if (!entry.teacherPending && !session.teacher) formError.value = cloudConfigured
+    ? 'اختر معلّمًا من القائمة أو فعّل خيار «المعلّم غير محدّد».'
+    : 'أدخل اسم المعلّم أو اختر «المعلّم غير محدّد».'
   else if (!draftTiming.value) formError.value = 'أدخل مدة أكبر من صفر تنتهي في يوم البدء أو اليوم التالي.'
   else if (session.room && !roomOptions.value.includes(session.room)) formError.value = 'اختر غرفة من القائمة.'
   else if (!link) formError.value = 'أدخل رابط الغرفة.'
@@ -492,6 +532,9 @@ function blockStyle(block) {
           </button>
           <button type="button" class="button secondary manage-rooms" @click="openModal('rooms')">
             <DoorOpen :size="16" /> إدارة الغرف
+          </button>
+          <button v-if="canManageTeachers" type="button" class="button secondary manage-rooms" @click="openModal('teachers')">
+            <UsersRound :size="16" /> إدارة المعلّمين
           </button>
           <button v-if="canImport" type="button" class="button secondary" :disabled="busy"
             @click="openModal('import')">استيراد الجدول المحلي</button>
@@ -820,9 +863,24 @@ function blockStyle(block) {
         </div>
         <div class="teacher-field">
           <label>المعلّم
-            <input v-model="draft.teacher" :required="!draft.teacherPending" :disabled="draft.teacherPending"
+            <span v-if="cloudConfigured" class="select-field">
+              <select v-model="draft.teacherId" :disabled="draft.teacherPending">
+                <option :value="null" :disabled="!draft.teacher || Boolean(selected?.teacherId)">
+                  {{ draft.teacher && !selected?.teacherId ? `${draft.teacher} (الاسم الحالي)` : 'اختر معلّمًا' }}
+                </option>
+                <option v-if="selected?.teacherId && !teachers.some(teacher => teacher.id === selected.teacherId)" :value="selected.teacherId">
+                  {{ selected.teacher }}
+                </option>
+                <option v-for="teacher in teachers" :key="teacher.id" :value="teacher.id">{{ teacher.name }}</option>
+              </select>
+              <ChevronDown :size="16" aria-hidden="true" />
+            </span>
+            <input v-else v-model="draft.teacher" :required="!draft.teacherPending" :disabled="draft.teacherPending"
               maxlength="100" placeholder="اسم المعلّم" />
           </label>
+          <p v-if="cloudConfigured && teachersLoading" class="date-secondary" role="status">جارٍ تحميل المعلّمين…</p>
+          <p v-else-if="cloudConfigured && teachersError" class="form-error" role="alert">{{ teachersError }}</p>
+          <p v-else-if="cloudConfigured && !teachers.length" class="date-secondary">يمكن إضافة معلّم من «إدارة المعلّمين».</p>
           <label class="teacher-pending-option">
             <input v-model="draft.teacherPending" type="checkbox" /> {{ pendingTeacherLabel }}
           </label>
@@ -857,6 +915,9 @@ function blockStyle(block) {
 
       <RoomManager v-else-if="modal === 'rooms'" :rooms="roomOptions" :assigned-rooms="assignedRooms"
         :busy="busy || !ready" :add-room="addRoom" :rename-room="replaceRoom" :delete-room="replaceRoom" />
+
+      <TeacherManager v-else-if="modal === 'teachers' && canManageTeachers" :teachers="teachers"
+        :loading="teachersLoading" :load-error="teachersError" :reload="refreshAfterTeacherChange" />
 
       <template v-else-if="modal === 'import'">
         <p class="confirm-copy">استيراد الغرف والحلقات المحفوظة في هذا المتصفح إلى الجدول المشترك؟</p>

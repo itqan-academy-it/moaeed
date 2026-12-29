@@ -787,6 +787,28 @@ h1, h2, h3, p { margin: 0; }
 .room-remove-confirm { padding: 10px; }
 .room-remove-confirm .room-actions { margin-block-start: 8px; }
 .room-remove-hint, .rooms-empty { color: var(--muted); font-size: .875rem; }
+
+.teacher-directory-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px 8px;
+}
+.teacher-invite {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  margin-block: 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+.teacher-invite .account-form { gap: 4px; }
+.teacher-invite input { width: 100%; min-width: 0; }
+.teacher-list-row { display: grid; gap: 5px; padding: 8px 10px; }
+.teacher-list-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; overflow-wrap: anywhere; }
+.teacher-connected { color: var(--accent); font-size: .83rem; }
 .rooms-empty { margin-block-start: 16px; }
 
 @media (max-width: 1100px) {

@@ -31,6 +31,7 @@ function sessionFields(session) {
     end_time: session.end,
     ends_next_day: session.endsNextDay ?? false,
     teacher: session.teacher,
+    teacher_id: session.teacherId ?? null,
     coordinator: session.coordinator || '',
     meeting_url: roomUrl(session.link),
     demo: Boolean(session.demo),
@@ -53,6 +54,7 @@ export async function readSchedule() {
       end: session.end_time.slice(0, 5),
       endsNextDay: session.ends_next_day ?? false,
       teacher: session.teacher,
+      teacherId: session.teacher_id ?? null,
       coordinator: session.coordinator,
       room: names.get(session.room_id) ?? '',
       link: session.meeting_url,
@@ -104,6 +106,37 @@ export function changeRoom(id, name) {
   const table = supabase.from('rooms')
   const request = name ? table.update({ name }) : table.delete()
   return result(request.eq('id', id).select('id').single())
+}
+
+const teacherFields = 'id,name,telegram_linked_at,telegram_invite_expires_at'
+
+export async function readTeachers() {
+  const teachers = []
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await result(supabase.from('teachers').select(teacherFields).order('name').order('id')
+      .range(offset, offset + pageSize - 1))
+    teachers.push(...page)
+    if (page.length < pageSize) return teachers
+  }
+}
+
+export function saveTeacher(name, id) {
+  const table = supabase.from('teachers')
+  const request = id ? table.update({ name }).eq('id', id) : table.insert({ name })
+  return result(request.select(teacherFields).single())
+}
+
+export function deleteTeacher(id) {
+  return result(supabase.from('teachers').delete().eq('id', id).select('id').single())
+}
+
+export function issueTeacherInvite(id) {
+  return result(supabase.rpc('issue_teacher_telegram_invite', { p_teacher_id: id }))
+}
+
+export function clearTeacherTelegram(id) {
+  return result(supabase.rpc('clear_teacher_telegram', { p_teacher_id: id }))
 }
 
 export function importSchedule(schedule) {
