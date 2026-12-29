@@ -1,8 +1,8 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { Copy, Link2, Pencil, Plus, RefreshCw, Trash2, Unplug } from 'lucide-vue-next'
 import {
-  addTimeZone, clearTeacherTelegram, deleteTeacher, issueTeacherInvite, readTeacherReminderSettings, saveTeacher, saveTeacherReminderLead,
+  addTimeZone, clearTeacherTelegram, deleteTeacher, issueTeacherInvite, saveTeacher,
 } from './cloudSchedule.js'
 import { defaultTeacherTimeZone, formatOffset, zoneOption } from './timeZones.js'
 
@@ -34,10 +34,6 @@ const error = ref('')
 const notice = ref('')
 const saving = ref(false)
 const busy = computed(() => props.loading || saving.value)
-const leadMinutes = ref(null)
-const reminderSettingsError = ref('')
-const reminderSettingsNotice = ref('')
-const savingReminderSettings = ref(false)
 const currentInvite = computed(() => {
   const teacher = props.teachers.find(teacher => teacher.id === invite.value?.teacherId)
   return teacher && !teacher.telegram_linked_at ? { ...invite.value, teacherName: teacher.name } : null
@@ -115,31 +111,6 @@ function submitTeacher() {
     confirmation.value = null
     notice.value = id ? 'تم حفظ بيانات المعلّم.' : 'تمت إضافة المعلّم.'
   }, 'تعذّر حفظ المعلّم. حدّث القائمة وحاول مرة أخرى.', Boolean(id))
-}
-
-onMounted(async () => {
-  try {
-    const settings = await readTeacherReminderSettings()
-    leadMinutes.value = settings.lead_minutes
-  } catch {
-    reminderSettingsError.value = 'تعذّر تحميل إعداد توقيت التذكير.'
-  }
-})
-
-async function saveReminderSettings() {
-  if (savingReminderSettings.value || !Number.isInteger(leadMinutes.value)) return
-  savingReminderSettings.value = true
-  reminderSettingsError.value = ''
-  reminderSettingsNotice.value = ''
-  try {
-    const settings = await saveTeacherReminderLead(leadMinutes.value)
-    leadMinutes.value = settings.lead_minutes
-    reminderSettingsNotice.value = 'تم حفظ توقيت التذكير.'
-  } catch {
-    reminderSettingsError.value = 'تعذّر حفظ توقيت التذكير.'
-  } finally {
-    savingReminderSettings.value = false
-  }
 }
 
 function createInvite(teacher) {
@@ -224,16 +195,6 @@ function applyConfirmation(teacher) {
     </form>
     <p class="date-secondary">الفرق المضاف هنا ثابت طوال السنة. يتغيّر توقيت القاهرة تلقائيًا مع التوقيت الصيفي.</p>
   </details>
-
-  <form v-if="leadMinutes !== null" class="room-form teacher-reminder-form" @submit.prevent="saveReminderSettings">
-    <label>
-      التذكير قبل الحلقة (بالدقائق)
-      <input v-model.number="leadMinutes" type="number" min="1" max="1440" step="1" required :disabled="savingReminderSettings" />
-    </label>
-    <button type="submit" class="button secondary" :disabled="savingReminderSettings">حفظ توقيت التذكير</button>
-  </form>
-  <p v-if="reminderSettingsError" class="form-error" role="alert">{{ reminderSettingsError }}</p>
-  <p v-if="reminderSettingsNotice" class="share-copy-status" role="status">{{ reminderSettingsNotice }}</p>
 
   <div class="teacher-directory-toolbar">
     <p v-if="!botConfigured" class="date-secondary">اضبط اسم مستخدم بوت تيليجرام لتفعيل روابط الدعوة.</p>

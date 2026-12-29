@@ -78,6 +78,25 @@ h1, h2, h3, p { margin: 0; }
 .brand-text { display: grid; line-height: 1.25; }
 .brand-name { font-size: 1.34rem; font-weight: 700; }
 .brand-caption { margin-block-start: 3px; font-size: .8rem; color: var(--on-forest-muted); }
+.management-nav { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.management-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px clamp(9px, 1vw, 16px);
+  color: var(--on-forest);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-size: .94rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.management-nav svg { color: var(--gold); }
+.management-nav button:hover, .management-nav button:focus-visible { background: #fff9ed1c; }
+.management-nav button:focus-visible { outline-color: var(--gold); outline-offset: -2px; }
 .header-tools { min-width: 0; gap: clamp(10px, 2vw, 25px); }
 .header-date { gap: 7px; color: var(--on-forest-muted); font-size: .875rem; }
 .header-date svg, .account-button svg { color: var(--gold); }
@@ -810,20 +829,49 @@ h1, h2, h3, p { margin: 0; }
 .teacher-list-row { display: grid; gap: 5px; padding: 8px 10px; }
 .teacher-list-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; overflow-wrap: anywhere; }
 .teacher-connected { color: var(--accent); font-size: .83rem; }
-.teacher-reminder-form { margin-block-start: 14px; }
+.reminder-settings { display: grid; gap: 10px; }
+.reminder-settings h3 { display: flex; align-items: center; gap: 8px; color: var(--accent); font-size: 1.1rem; }
+.reminder-settings > .date-secondary { font-size: .94rem; }
+.reminder-settings > .button { justify-self: start; }
+.reminder-settings form { margin-block-start: 6px; gap: 8px; }
+.reminder-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.reminder-presets button {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  background: white;
+  color: var(--accent);
+  white-space: nowrap;
+  font-size: .9rem;
+}
+.reminder-presets button:hover, .reminder-presets button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.reminder-presets button[aria-pressed="true"] { font-weight: 700; }
 .zone-form { margin-block-start: 12px; border-block-end: 1px solid var(--line); padding-block-end: 12px; }
 .zone-form summary { cursor: pointer; color: var(--accent); font-size: .9rem; font-weight: 600; }
 .zone-form .room-form, .zone-form .date-secondary { margin-block-start: 8px; }
 .rooms-empty { margin-block-start: 16px; }
 
 @media (max-width: 1100px) {
+  .header-inner:has(.management-nav) { flex-wrap: wrap; row-gap: 0; }
+  .header-inner:has(.management-nav) .brand { min-height: 68px; }
+  .management-nav {
+    order: 1;
+    flex-basis: 100%;
+    border-block-start: 1px solid #ffffff30;
+    padding-block: 4px;
+  }
   .week-grid:not(.single-day) .session-time > svg { display: none; }
   .week-grid:not(.single-day) .session-card { padding-inline: 5px; }
 }
 
 @media (max-width: 900px), (pointer: coarse) {
   .icon-button { width: 44px; height: 44px; }
-  .week-navigation button, .view-switch button, .manage-rooms, .room-list .button { min-height: 44px; }
+  .week-navigation button, .view-switch button, .room-list .button { min-height: 44px; }
   .calendar-switch button { min-width: 44px; }
   .room-filter > select, .staff-search > input { min-height: 52px; }
   .agenda-row { --action-size: 44px; --action-inset: 6px; }
@@ -880,6 +928,8 @@ h1, h2, h3, p { margin: 0; }
 }
 
 @media (max-width: 520px) {
+  .management-nav { gap: 0; }
+  .management-nav button { flex: 1 1 auto; gap: 5px; padding-inline: 3px; font-size: .85rem; }
   .hero-art { inline-size: 86%; opacity: .78; }
   .hero-art::after { background: linear-gradient(to left, var(--forest), #153a30c4 46%, #153a301a 92%); }
   .hero-copy { max-inline-size: 100%; }
@@ -910,6 +960,11 @@ h1, h2, h3, p { margin: 0; }
 }
 
 @media (max-width: 400px) {
+  .management-nav button { flex-direction: column; gap: 2px; line-height: 1.3; }
+  .brand-name { font-size: 1.1rem; }
+  .brand { gap: 6px; }
+  .header-inner { column-gap: 4px; }
+  .account-button { padding-inline: 7px; font-size: .84rem; }
   .viewer-status { display: none; }
   .toolbar-controls .view-switch button { min-width: 48px; padding-inline: 6px; }
   .toolbar-controls .view-switch button svg { display: none; }

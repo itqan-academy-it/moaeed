@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowUpRight, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Columns3,
-  Copy, DoorOpen, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, Search, ShieldCheck, Trash2, UserRound, UsersRound, X,
+  Copy, DoorOpen, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, Search, Settings, ShieldCheck, Trash2, UserRound, UsersRound, X,
 } from 'lucide-vue-next'
 import itqanLogo from './assets/itqan-logo.png'
 import quranStudyHero from './assets/itqan-quran-hero.webp'
@@ -15,6 +15,7 @@ import {
   changeRoom, createRoom, deleteExamples, deleteSession, deleteSessionsOnDate, readTeachers, replaceWeek, writeSession, writeSessionCopies,
 } from './cloudSchedule.js'
 import RoomManager from './RoomManager.vue'
+import ReminderSettings from './ReminderSettings.vue'
 import TeacherManager from './TeacherManager.vue'
 import { useSchedule } from './useSchedule.js'
 import { browserTimeZone, zonedTime, zoneOption } from './timeZones.js'
@@ -172,6 +173,7 @@ const modalTitle = computed(() => {
   if (modal.value === 'examples') return 'مسح الحلقات التجريبية'
   if (modal.value === 'rooms') return 'إدارة الغرف'
   if (modal.value === 'teachers') return 'إدارة المعلّمين'
+  if (modal.value === 'settings') return 'الإعدادات'
   if (modal.value === 'import') return 'استيراد الجدول المحلي'
   if (modal.value === 'sign-in') return 'تسجيل الدخول'
   if (modal.value === 'repeat') return 'تكرار الحلقة'
@@ -249,7 +251,7 @@ function goToToday() {
 
 async function openModal(kind) {
   if (!canEdit.value && !viewerModals.includes(kind)) return
-  if (kind === 'teachers' && !canManageTeachers.value) return
+  if (['teachers', 'settings'].includes(kind) && !canManageTeachers.value) return
   if (kind === 'copy-week') copyDate.value = earliestCopyDate.value
   if (kind === 'sign-in') authError.value = ''
   if (kind === 'repeat') {
@@ -499,6 +501,17 @@ function blockStyle(block) {
           <span class="brand-caption">حلقات الرجال</span>
         </div>
       </div>
+      <nav v-if="ready && canEdit" class="management-nav" aria-label="إدارة الأكاديمية">
+        <button v-if="canManageTeachers" type="button" aria-haspopup="dialog" @click="openModal('teachers')">
+          <UsersRound :size="18" aria-hidden="true" /> إدارة المعلّمين
+        </button>
+        <button type="button" aria-haspopup="dialog" @click="openModal('rooms')">
+          <DoorOpen :size="18" aria-hidden="true" /> إدارة الغرف
+        </button>
+        <button v-if="canManageTeachers" type="button" aria-haspopup="dialog" @click="openModal('settings')">
+          <Settings :size="18" aria-hidden="true" /> الإعدادات
+        </button>
+      </nav>
       <div class="header-tools">
         <div class="header-date">
           <CalendarDays :size="16" aria-hidden="true" /> <time :datetime="todayKey">{{ longDate(today, dateCalendar)
@@ -549,12 +562,6 @@ function blockStyle(block) {
         <div v-if="canEdit" class="heading-actions">
           <button class="button primary" type="button" :disabled="busy" @click="openForm()">
             <Plus :size="20" /> إضافة حلقة
-          </button>
-          <button type="button" class="button secondary manage-rooms" @click="openModal('rooms')">
-            <DoorOpen :size="16" /> إدارة الغرف
-          </button>
-          <button v-if="canManageTeachers" type="button" class="button secondary manage-rooms" @click="openModal('teachers')">
-            <UsersRound :size="16" /> إدارة المعلّمين
           </button>
           <button v-if="canImport" type="button" class="button secondary" :disabled="busy"
             @click="openModal('import')">استيراد الجدول المحلي</button>
@@ -940,6 +947,8 @@ function blockStyle(block) {
 
       <TeacherManager v-else-if="modal === 'teachers' && canManageTeachers" :teachers="teachers" :time-zones="timeZones"
         :loading="teachersLoading" :load-error="teachersError" :reload="refreshAfterTeacherChange" />
+
+      <ReminderSettings v-else-if="modal === 'settings' && canManageTeachers" v-model:saving="saving" @close="closeModal" />
 
       <template v-else-if="modal === 'import'">
         <p class="confirm-copy">استيراد الغرف والحلقات المحفوظة في هذا المتصفح إلى الجدول المشترك؟</p>

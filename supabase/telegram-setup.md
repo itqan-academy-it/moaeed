@@ -23,7 +23,7 @@ values ('لندن', 0, 'Europe/London');
 
 **رسالة واتساب** asks which zone the audience should see before showing the preview. It keeps the selected browser-day sessions and room filter, groups by date in the chosen zone and labels that zone in the message. This selection only affects the shared text.
 
-Change **التذكير قبل الحلقة (بالدقائق)** in the same screen to adjust how early all teachers are notified. The default is 30 minutes. To change how often the system checks for due reminders, edit `teacher-telegram-reminders` in the Supabase Cron dashboard. The interval determines the precision of delivery and is separate from how early the reminder becomes due. [Supabase Cron](https://supabase.com/docs/guides/cron)
+Open **الإعدادات** in the navigation bar and set **التذكير قبل الحلقة (بالدقائق)** to a whole number from 1 to 1440. Select **حفظ الإعدادات** to apply the lead time to all teachers. The default is 30 minutes. To change how often the system checks for due reminders, edit `teacher-telegram-reminders` in the Supabase Cron dashboard. [Supabase Cron](https://supabase.com/docs/guides/cron)
 
 To test, assign an upcoming session to your own connected teacher account and put its start inside the reminder window using your browser’s time. The next check should send a private message with the session name, local start time, and room link if available. Sessions with a name entered as text can be updated by selecting the managed teacher in **تعديل الحلقة**.
 
