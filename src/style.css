@@ -829,9 +829,11 @@ h1, h2, h3, p { margin: 0; }
 .teacher-list-row { display: grid; gap: 5px; padding: 8px 10px; }
 .teacher-list-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; overflow-wrap: anywhere; }
 .teacher-connected { color: var(--accent); font-size: .83rem; }
-.reminder-settings { display: grid; gap: 10px; }
-.reminder-settings h3 { display: flex; align-items: center; gap: 8px; color: var(--accent); font-size: 1.1rem; }
-.reminder-settings > .date-secondary { font-size: .94rem; }
+.settings-switch { margin-block-end: 18px; }
+.settings-switch button { flex: 1; min-height: 40px; padding-inline: 4px; font-size: .92rem; }
+.reminder-settings, .zone-settings { display: grid; gap: 10px; }
+.reminder-settings h3, .zone-settings h3 { color: var(--accent); font-size: 1.1rem; }
+.reminder-settings > .date-secondary, .zone-settings > .date-secondary { font-size: .94rem; }
 .reminder-settings > .button { justify-self: start; }
 .reminder-settings form { margin-block-start: 6px; gap: 8px; }
 .reminder-presets { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -851,9 +853,12 @@ h1, h2, h3, p { margin: 0; }
   border-color: var(--accent);
 }
 .reminder-presets button[aria-pressed="true"] { font-weight: 700; }
-.zone-form { margin-block-start: 12px; border-block-end: 1px solid var(--line); padding-block-end: 12px; }
-.zone-form summary { cursor: pointer; color: var(--accent); font-size: .9rem; font-weight: 600; }
-.zone-form .room-form, .zone-form .date-secondary { margin-block-start: 8px; }
+.zone-form .date-secondary { flex-basis: 100%; }
+.zone-settings > p { overflow-wrap: anywhere; }
+.zone-settings .room-list { margin: 0; }
+.zone-settings .room-list-row { padding: 8px 12px; }
+.zone-settings bdi { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+#available-zones { margin-block-start: 6px; border-block-start: 1px solid var(--line); padding-block-start: 16px; }
 .rooms-empty { margin-block-start: 16px; }
 
 @media (max-width: 1100px) {

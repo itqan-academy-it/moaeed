@@ -1,10 +1,8 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { Copy, Link2, Pencil, Plus, RefreshCw, Trash2, Unplug } from 'lucide-vue-next'
-import {
-  addTimeZone, clearTeacherTelegram, deleteTeacher, issueTeacherInvite, saveTeacher,
-} from './cloudSchedule.js'
-import { defaultTeacherTimeZone, formatOffset, zoneOption } from './timeZones.js'
+import { clearTeacherTelegram, deleteTeacher, issueTeacherInvite, saveTeacher } from './cloudSchedule.js'
+import { defaultTeacherTimeZone, zoneOption } from './timeZones.js'
 
 const props = defineProps({
   teachers: { type: Array, required: true },
@@ -18,11 +16,6 @@ const botName = import.meta.env.TELEGRAM_BOT_USERNAME.trim().replace(/^@/, '')
 const botConfigured = /^[A-Za-z0-9_]{5,32}$/.test(botName)
 const inviteDate = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })
 const zoneLabels = computed(() => new Map(props.timeZones.map(zone => [zone.id, zoneOption(zone)])))
-const offsets = Array.from({ length: 105 }, (_, i) => -720 + i * 15)
-const zoneForm = ref(null)
-const zoneName = ref('')
-const zoneOffset = ref(0)
-const zoneError = ref('')
 const name = ref('')
 const timeZone = ref(defaultTeacherTimeZone)
 const nameField = ref(null)
@@ -59,26 +52,6 @@ async function editTeacher(teacher) {
   notice.value = ''
   await nextTick()
   nameField.value?.focus()
-}
-
-async function submitZone() {
-  if (busy.value || !zoneName.value.trim()) return
-  saving.value = true
-  zoneError.value = ''
-  notice.value = ''
-  try {
-    const { id } = await addTimeZone(zoneName.value.trim(), zoneOffset.value)
-    await props.reload(true)
-    if (zoneLabels.value.has(id)) timeZone.value = id
-    zoneName.value = ''
-    zoneOffset.value = 0
-    zoneForm.value.open = false
-    notice.value = 'تمت إضافة التوقيت إلى خيارات المعلّمين ورسائل واتساب.'
-  } catch (failure) {
-    zoneError.value = failure.code === '23505' ? 'يوجد توقيت بهذا الاسم.' : 'تعذّرت إضافة التوقيت. حدّث القائمة وحاول مرة أخرى.'
-  } finally {
-    saving.value = false
-  }
 }
 
 async function change(action, failureMessage, scheduleChanged = false) {
@@ -178,23 +151,6 @@ function applyConfirmation(teacher) {
       <button v-if="editingId" type="button" class="button secondary" :disabled="busy" @click="resetForm">إلغاء</button>
     </div>
   </form>
-
-  <details ref="zoneForm" class="zone-form">
-    <summary>إضافة توقيت جديد</summary>
-    <form class="room-form" @submit.prevent="submitZone">
-      <label>اسم التوقيت
-        <input v-model="zoneName" maxlength="80" required placeholder="مثال: دبي" :disabled="busy" />
-      </label>
-      <label>فرق التوقيت عن UTC
-        <select v-model="zoneOffset" dir="ltr" :disabled="busy">
-          <option v-for="offset in offsets" :key="offset" :value="offset">{{ formatOffset(offset) }}</option>
-        </select>
-      </label>
-      <button type="submit" class="button secondary" :disabled="busy || !zoneName.trim()">إضافة التوقيت</button>
-      <p v-if="zoneError" class="form-error" role="alert">{{ zoneError }}</p>
-    </form>
-    <p class="date-secondary">الفرق المضاف هنا ثابت طوال السنة. يتغيّر توقيت القاهرة تلقائيًا مع التوقيت الصيفي.</p>
-  </details>
 
   <div class="teacher-directory-toolbar">
     <p v-if="!botConfigured" class="date-secondary">اضبط اسم مستخدم بوت تيليجرام لتفعيل روابط الدعوة.</p>

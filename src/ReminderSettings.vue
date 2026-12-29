@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { BellRing, RefreshCw } from 'lucide-vue-next'
+import { RefreshCw } from 'lucide-vue-next'
 import { readTeacherReminderSettings, saveTeacherReminderLead } from './cloudSchedule.js'
 
 const saving = defineModel('saving', { type: Boolean, required: true })
@@ -52,7 +52,7 @@ onMounted(loadSettings)
 
 <template>
   <section class="reminder-settings" aria-labelledby="reminder-heading">
-    <h3 id="reminder-heading"><BellRing :size="19" aria-hidden="true" /> تنبيهات المعلّمين</h3>
+    <h3 id="reminder-heading">تنبيهات المعلّمين</h3>
     <p class="date-secondary">يتلقّى كل معلّم مرتبط بتيليجرام تذكيرًا قبل بداية حلقته بالمدة التي تحدّدها هنا.</p>
     <p v-if="loading" role="status">جارٍ تحميل الإعدادات…</p>
     <template v-else-if="savedMinutes === null">

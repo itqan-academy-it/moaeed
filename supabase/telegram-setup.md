@@ -14,7 +14,7 @@ The editor, week boundaries, repeats and day deletion use the browser's local ti
 
 In **إدارة المعلّمين**, choose the zone for each teacher's private Telegram messages. For example, 17:00 UTC in December appears as 19:00 in Cairo and 20:00 in Makkah. With the default lead, the job can send the reminder from 16:30 UTC. Each message includes the teacher's local date, start time and zone label.
 
-**إضافة توقيت جديد** saves a fixed offset in `public.time_zones`. The field `utc_offset_minutes` is signed, so UTC−03:30 is `-210`. It is used directly when `iana_name` is empty (SQL `NULL`). Regions with `iana_name` use the rules for the session date, including Cairo's seasonal changes. A database administrator can also add a named region using its IANA identifier.
+Open **الإعدادات** and choose **المناطق الزمنية** to review the available zones and add a fixed offset. New zones appear in both teacher and WhatsApp selectors. The field `public.time_zones.utc_offset_minutes` is signed, so UTC−03:30 is `-210`. It is used directly when `iana_name` is empty (SQL `NULL`). Regions with `iana_name` use the rules for the session date, including Cairo's seasonal changes. A database administrator can also add a named region using its IANA identifier.
 
 ```sql
 insert into public.time_zones (label, utc_offset_minutes, iana_name)

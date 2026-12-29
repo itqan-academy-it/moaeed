@@ -1,8 +1,8 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  ArrowUpRight, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Columns3,
-  Copy, DoorOpen, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, Search, Settings, ShieldCheck, Trash2, UserRound, UsersRound, X,
+  ArrowUpRight, BellRing, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Columns3,
+  Copy, DoorOpen, Globe2, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, Search, Settings, ShieldCheck, Trash2, UserRound, UsersRound, X,
 } from 'lucide-vue-next'
 import itqanLogo from './assets/itqan-logo.png'
 import quranStudyHero from './assets/itqan-quran-hero.webp'
@@ -17,6 +17,7 @@ import {
 import RoomManager from './RoomManager.vue'
 import ReminderSettings from './ReminderSettings.vue'
 import TeacherManager from './TeacherManager.vue'
+import TimeZoneSettings from './TimeZoneSettings.vue'
 import { useSchedule } from './useSchedule.js'
 import { browserTimeZone, zonedTime, zoneOption } from './timeZones.js'
 import { formatWhatsAppDay } from './whatsapp.js'
@@ -33,6 +34,7 @@ const isNarrow = ref(narrowScreen.matches)
 const view = ref('week')
 const chosenDay = ref(null)
 const modal = ref(null)
+const settingsSection = ref('reminders')
 const {
   schedule, storageError, cloudConfigured, configurationError, user, authBusy, authError,
   ready, canEdit, busy, saving, loadError, writeError, canImport, signIn, signOut, refresh, applyChange, importLocal,
@@ -254,6 +256,7 @@ async function openModal(kind) {
   if (['teachers', 'settings'].includes(kind) && !canManageTeachers.value) return
   if (kind === 'copy-week') copyDate.value = earliestCopyDate.value
   if (kind === 'sign-in') authError.value = ''
+  if (kind === 'settings') settingsSection.value = 'reminders'
   if (kind === 'repeat') {
     repeatWeekOffset.value = 7
     repeatSelection.value = []
@@ -948,7 +951,21 @@ function blockStyle(block) {
       <TeacherManager v-else-if="modal === 'teachers' && canManageTeachers" :teachers="teachers" :time-zones="timeZones"
         :loading="teachersLoading" :load-error="teachersError" :reload="refreshAfterTeacherChange" />
 
-      <ReminderSettings v-else-if="modal === 'settings' && canManageTeachers" v-model:saving="saving" @close="closeModal" />
+      <template v-else-if="modal === 'settings' && canManageTeachers">
+        <div class="view-switch settings-switch" role="group" aria-label="أقسام الإعدادات">
+          <button type="button" :aria-pressed="settingsSection === 'reminders'" :disabled="saving"
+            @click="settingsSection = 'reminders'">
+            <BellRing :size="17" aria-hidden="true" /> التنبيهات
+          </button>
+          <button type="button" :aria-pressed="settingsSection === 'zones'" :disabled="saving"
+            @click="settingsSection = 'zones'">
+            <Globe2 :size="17" aria-hidden="true" /> المناطق الزمنية
+          </button>
+        </div>
+        <ReminderSettings v-show="settingsSection === 'reminders'" v-model:saving="saving" @close="closeModal" />
+        <TimeZoneSettings v-show="settingsSection === 'zones'" v-model:saving="saving"
+          :time-zones="timeZones" :reload="refresh" :busy="busy" />
+      </template>
 
       <template v-else-if="modal === 'import'">
         <p class="confirm-copy">استيراد الغرف والحلقات المحفوظة في هذا المتصفح إلى الجدول المشترك؟</p>
