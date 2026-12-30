@@ -1,6 +1,6 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { browserTiming, demoSessions, exampleRoomUrl, predefinedRooms, roomUrl, sessionDuration, timingFromInput } from './calendar.js'
-import { cloudConfigured, importSchedule, readSchedule, readScheduleMembership, supabase } from './cloudSchedule.js'
+import { cloudConfigured, importSchedule, readSchedule, readScheduleMembership, readSessionProgress, supabase } from './cloudSchedule.js'
 
 const storageKey = 'mawed-schedule-v2'
 const emptySchedule = { rooms: [], sessions: [] }
@@ -33,6 +33,7 @@ function loadMessage(error) {
 }
 
 function writeMessage(error) {
+  if (error.code === 'PROGRESS_CHANGED') return 'تغيّرت حالة الحلقة أو ملاحظاتها. انسخ أي نص تريد الاحتفاظ به، ثم أغلق النافذة وحدّث الجدول.'
   if (error.code === '40001') return 'تغيّر الجدول. راجع حلقات الأسبوع قبل تأكيد النسخ مرة أخرى.'
   if (error.code === 'P0001') return 'يجب أن يكون الجدول المشترك فارغًا لاستيراد البيانات المحلية.'
   if (error.code === '23505') return 'يوجد سجل بهذا الاسم بالفعل.'
@@ -115,6 +116,10 @@ export function useSchedule(firstDay, isEditing) {
         readSchedule(),
         user.value ? readScheduleMembership().catch(() => false) : false,
       ])
+      if (membership && version === accountVersion) {
+        const progress = await readSessionProgress()
+        updated.sessions = updated.sessions.map(session => ({ ...session, ...progress.get(session.id) }))
+      }
       if (version !== accountVersion) return false
       schedule.value = updated
       isMember.value = membership

@@ -66,6 +66,30 @@ export async function readScheduleMembership() {
   return await result(supabase.rpc('is_schedule_member')) === true
 }
 
+export async function readSessionProgress() {
+  const progress = new Map()
+  const pageSize = 500
+  for (let offset = 0; ; offset += pageSize) {
+    const rows = await result(supabase.from('session_progress').select('session_id,completed,notes,revision')
+      .order('session_id').range(offset, offset + pageSize - 1))
+    for (const { session_id, ...entry } of rows) progress.set(session_id, entry)
+    if (rows.length < pageSize) return progress
+  }
+}
+
+export async function writeSessionProgress({ id, revision }, { completed, notes }) {
+  const table = supabase.from('session_progress')
+  // A reset must never discard a note saved by another editor since the dialog opened.
+  const query = revision
+    ? table.update({ completed, notes, revision: revision + 1 }).eq('session_id', id).eq('revision', revision)
+    : table.insert({ session_id: id, completed, notes })
+  const { error } = await query.select('session_id').single()
+  if (error?.code === '23505' || error?.code === 'PGRST116') {
+    throw Object.assign(new Error('Session progress changed'), { code: 'PROGRESS_CHANGED' })
+  }
+  if (error) throw error
+}
+
 export function writeSession(session, roomId, { updating = false } = {}) {
   const fields = { ...sessionFields(session), room_id: roomId }
   const table = supabase.from('sessions')
@@ -162,6 +186,8 @@ export function clearTeacherTelegram(id) {
 export function importSchedule(schedule) {
   return result(supabase.rpc('import_schedule', {
     p_rooms: schedule.rooms,
-    p_sessions: schedule.sessions.map(session => ({ ...sessionFields(session), room: session.room || '' })),
+    p_sessions: schedule.sessions.map(session => ({
+      ...sessionFields(session), room: session.room || '', completed: Boolean(session.completed), notes: session.notes || '',
+    })),
   }))
 }

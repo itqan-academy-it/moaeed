@@ -1,8 +1,9 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  ArrowUpRight, BellRing, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Columns3,
-  Copy, DoorOpen, Globe2, GraduationCap, Link2, List, MessageCircle, Pencil, Plus, RefreshCw, Repeat2, Search, Settings, ShieldCheck, Trash2, UserRound, UsersRound, X,
+  ArrowUpRight, BellRing, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock3, Columns3,
+  Copy, DoorOpen, Globe2, GraduationCap, Link2, List, MessageCircle, NotebookPen, Pencil, Plus, RefreshCw, Repeat2,
+  RotateCcw, Search, Settings, ShieldCheck, Trash2, UserRound, UsersRound, X,
 } from 'lucide-vue-next'
 import itqanLogo from './assets/itqan-logo.png'
 import quranStudyHero from './assets/itqan-quran-hero.webp'
@@ -12,7 +13,7 @@ import {
   sessionDuration, sessionEndMinutes, sessionEndsNextDay, sessionSeriesId, timingFromInput, toClockTime, toStoredTime, weekLabel, weekStart,
 } from './calendar.js'
 import {
-  changeRoom, createRoom, deleteExamples, deleteSession, deleteSessionsOnDate, readTeachers, replaceWeek, writeSession, writeSessionCopies,
+  changeRoom, createRoom, deleteExamples, deleteSession, deleteSessionsOnDate, readTeachers, replaceWeek, writeSession, writeSessionCopies, writeSessionProgress,
 } from './cloudSchedule.js'
 import RoomManager from './RoomManager.vue'
 import ReminderSettings from './ReminderSettings.vue'
@@ -67,6 +68,9 @@ const hasFilters = computed(() => roomFilter.value !== null || Boolean(staffQuer
 const dialog = ref(null)
 const sessionTitle = ref(null)
 const selectedId = ref(null)
+const progressNotes = ref('')
+const progressNotice = ref('')
+const notesField = ref(null)
 const repeatWeekOffset = ref(7)
 const copyDate = ref('')
 const earliestCopyDate = computed(() => dateKey(addDays(firstDay.value, 7)))
@@ -76,6 +80,8 @@ const repeatSelection = ref([])
 const dayToDelete = ref(null)
 const dayToShare = ref(null)
 const messageZoneId = ref('')
+const includeNotes = ref(false)
+const includeStatus = ref(false)
 const messageZone = computed(() => timeZones.value.find(zone => zone.id === messageZoneId.value))
 const messageField = ref(null)
 const copyStatus = ref('')
@@ -168,7 +174,10 @@ const daySessionCounts = computed(() => {
 const deleteDayCount = computed(() => daySessionCounts.value.get(dayToDelete.value?.key) ?? 0)
 const shareableDays = computed(() => new Set(weeklySessions.value.filter(hasAssignedTeacher).map(session => session.date)))
 const whatsAppMessage = computed(() => dayToShare.value && messageZone.value
-  ? formatWhatsAppDay(dayToShare.value, weeklySessions.value, messageZone.value) : '')
+  ? formatWhatsAppDay(dayToShare.value, weeklySessions.value, messageZone.value, {
+    includeNotes: canEdit.value && includeNotes.value, includeStatus: canEdit.value && includeStatus.value,
+  }) : '')
+watch(whatsAppMessage, () => { copyStatus.value = '' })
 const hasExamples = computed(() => sessions.value.some(session => session.demo))
 const summary = computed(() => {
   const count = visibleSessions.value.length
@@ -181,6 +190,9 @@ const summary = computed(() => {
 const modalTitle = computed(() => {
   if (modal.value === 'copy-week') return 'نسخ حلقات الأسبوع'
   if (modal.value === 'form') return selectedId.value ? 'تعديل الحلقة' : 'إضافة حلقة'
+  if (modal.value === 'complete') return 'إتمام الحلقة'
+  if (modal.value === 'notes') return selected.value?.notes ? 'تعديل الملاحظات' : 'إضافة ملاحظات'
+  if (modal.value === 'reset-progress') return 'إعادة ضبط الحلقة'
   if (modal.value === 'delete') return 'حذف الحلقة'
   if (modal.value === 'examples') return 'مسح الحلقات التجريبية'
   if (modal.value === 'rooms') return 'إدارة الغرف'
@@ -204,7 +216,7 @@ watch(user, account => {
   if (!account && modal.value === 'share-day') dialog.value?.close()
 })
 watch(selected, session => {
-  if (!session && ['details', 'repeat'].includes(modal.value)) dialog.value?.close()
+  if (!session && ['details', 'repeat', 'complete', 'notes', 'reset-progress'].includes(modal.value)) dialog.value?.close()
 })
 watch(roomOptions, rooms => {
   if (roomFilter.value && !rooms.includes(roomFilter.value)) roomFilter.value = null
@@ -276,6 +288,7 @@ async function openModal(kind) {
   if (modal.value !== kind) return
   if (!dialog.value.open) dialog.value.showModal()
   if (kind === 'form' && !isNarrow.value) sessionTitle.value?.focus()
+  if (kind === 'notes') notesField.value?.focus()
 }
 
 function openForm(session = null, { date, start = '09:00' } = {}) {
@@ -300,7 +313,35 @@ function openForm(session = null, { date, start = '09:00' } = {}) {
 
 function openSessionModal(session, kind = 'details') {
   selectedId.value = session.id
+  progressNotice.value = ''
   openModal(kind)
+}
+
+function openProgress(kind) {
+  progressNotes.value = selected.value.notes ?? ''
+  progressNotice.value = ''
+  openModal(kind)
+}
+
+async function saveProgress() {
+  if (!selected.value || busy.value || !ready.value || !canEdit.value) return
+  const session = selected.value
+  const reset = modal.value === 'reset-progress'
+  const complete = modal.value === 'complete'
+  const progress = {
+    completed: !reset && (complete || Boolean(session.completed)),
+    notes: reset ? '' : progressNotes.value.trim(),
+  }
+  const saved = await applyChange(
+    state => ({
+      ...state, sessions: state.sessions.map(item => item.id === session.id ? { ...item, ...progress } : item),
+    }),
+    () => writeSessionProgress(session, progress),
+  )
+  if (!saved || !selected.value) return
+  if (!ready.value) return closeModal()
+  progressNotice.value = reset ? 'تمت إعادة ضبط الحلقة.' : complete ? 'تم تسجيل اكتمال الحلقة.' : 'تم حفظ الملاحظات.'
+  await openModal('details')
 }
 
 function openDeleteDay(day) {
@@ -316,24 +357,27 @@ function openShareDay(day) {
   if (!canShareDay(day)) return
   dayToShare.value = day
   messageZoneId.value = ''
+  includeNotes.value = false
+  includeStatus.value = false
   copyStatus.value = ''
   openModal('share-day')
 }
 
 async function copyWhatsAppMessage() {
   const field = messageField.value
-  if (!user.value || !field || !whatsAppMessage.value) return
+  const message = whatsAppMessage.value
+  if (!user.value || !field || !message) return
 
   let status = 'تم نسخ الرسالة.'
   try {
-    await navigator.clipboard.writeText(whatsAppMessage.value)
+    await navigator.clipboard.writeText(message)
   } catch {
-    if (messageField.value !== field) return
+    if (messageField.value !== field || message !== whatsAppMessage.value) return
     field.focus()
     field.select()
     status = 'الرسالة محدّدة. انسخها من قائمة النسخ.'
   }
-  if (messageField.value === field) copyStatus.value = status
+  if (messageField.value === field && message === whatsAppMessage.value) copyStatus.value = status
 }
 
 function closeModal() {
@@ -341,6 +385,9 @@ function closeModal() {
 }
 
 function resetModal() {
+  if (dialog.value?.open) return
+  if (modal.value === 'share-day') dayToShare.value = null
+  progressNotes.value = ''
   if (modal.value === 'sign-in') password.value = ''
   if (modal.value === 'teachers') teacherEditor.value = null
   modal.value = null
@@ -378,7 +425,7 @@ async function saveSession() {
     const saved = await applyChange(
       state => ({
         ...state, sessions: editing
-          ? state.sessions.map(item => item.id === session.id ? session : item)
+          ? state.sessions.map(item => item.id === session.id ? { ...item, ...session, demo: false } : item)
           : [...state.sessions, session]
       }),
       state => writeSession(session, state.roomIds.get(session.room) ?? null, { updating: editing }),
@@ -717,9 +764,10 @@ function blockStyle(block) {
                   :class="{ 'needs-link': !roomUrl(block.session.link), 'teacher-pending': !hasAssignedTeacher(block.session), compact: block.height < 37, short: block.height < 65 }"
                   :style="blockStyle(block)">
                   <button type="button" class="session-card"
-                    :aria-label="`${block.session.title}، من ${formatTime(block.session.start)} إلى ${formatTime(block.session.end)} ${endDayLabel(block.session)} بتوقيت ${browserZoneLabel}${hasAssignedTeacher(block.session) ? '' : `، ${pendingTeacherLabel}`}`"
+                    :aria-label="`${block.session.title}${canEdit && block.session.completed ? '، مكتملة' : ''}، من ${formatTime(block.session.start)} إلى ${formatTime(block.session.end)} ${endDayLabel(block.session)} بتوقيت ${browserZoneLabel}${hasAssignedTeacher(block.session) ? '' : `، ${pendingTeacherLabel}`}`"
                     @click="openSessionModal(block.session)">
                     <strong class="session-title">
+                      <CircleCheck v-if="canEdit && block.session.completed" class="completed-icon" :size="14" aria-hidden="true" />
                       <CircleAlert v-if="block.height < 52 && !hasAssignedTeacher(block.session)" :size="12"
                         class="teacher-status-icon" aria-hidden="true" />
                       <abbr v-if="sessionEndsNextDay(block.session)" :title="endDayLabel(block.session)" dir="ltr" aria-hidden="true">+{{ endDayOffset(block.session) }}</abbr>
@@ -797,7 +845,11 @@ function blockStyle(block) {
                 }}</bdi> – <bdi dir="ltr">{{ formatTime(session.end) }}</bdi></span>
                 <small v-if="sessionEndsNextDay(session)">{{ endDayLabel(session) }}</small>
               </span>
-              <strong>{{ session.title }}</strong>
+              <strong>{{ session.title }}
+                <span v-if="canEdit && session.completed" class="progress-badge completed">
+                  <CircleCheck :size="14" aria-hidden="true" /> مكتملة
+                </span>
+              </strong>
               <span v-if="!hasAssignedTeacher(session)" class="agenda-detail teacher-status">
                 <CircleAlert :size="17" aria-hidden="true" /> {{ pendingTeacherLabel }}
               </span>
@@ -1042,9 +1094,33 @@ function blockStyle(block) {
             <dd v-else class="form-error">{{ canEdit ? 'أضف الرابط من تعديل الحلقة.' : 'الرابط غير متاح.' }}</dd>
           </div>
         </dl>
+        <section v-if="canEdit" class="session-progress" aria-label="متابعة الحلقة">
+          <div class="progress-heading">
+            <strong>حالة الحلقة</strong>
+            <span class="progress-badge" :class="{ completed: selected.completed }">
+              <CircleCheck v-if="selected.completed" :size="16" aria-hidden="true" />
+              {{ selected.completed ? 'مكتملة' : 'غير مكتملة' }}
+            </span>
+          </div>
+          <p v-if="selected.notes" class="progress-notes">{{ selected.notes }}</p>
+          <div class="progress-actions">
+            <button v-if="!selected.completed" type="button" class="button primary" :disabled="busy || !ready"
+              @click="openProgress('complete')">
+              <CircleCheck :size="17" /> إتمام الحلقة
+            </button>
+            <button type="button" class="button secondary" :disabled="busy || !ready" @click="openProgress('notes')">
+              <NotebookPen :size="17" /> {{ selected.notes ? 'تعديل الملاحظات' : 'إضافة ملاحظات' }}
+            </button>
+            <button v-if="selected.completed || selected.notes" type="button" class="button reset-progress"
+              :disabled="busy || !ready" @click="openProgress('reset-progress')">
+              <RotateCcw :size="16" /> إعادة ضبط
+            </button>
+          </div>
+          <p v-if="progressNotice" role="status" class="progress-notice">{{ progressNotice }}</p>
+        </section>
         <div v-if="canEdit" class="dialog-actions">
-          <button type="button" class="button primary" @click="openForm(selected)">
-            <Pencil :size="16" /> تعديل
+          <button type="button" class="button secondary" @click="openForm(selected)">
+            <Pencil :size="16" /> تعديل الحلقة
           </button>
           <button type="button" class="button secondary" @click="openModal('repeat')">
             <Repeat2 :size="16" /> تكرار
@@ -1052,6 +1128,49 @@ function blockStyle(block) {
           <button type="button" class="button danger" @click="openModal('delete')">
             <Trash2 :size="16" /> حذف
           </button>
+        </div>
+      </template>
+
+      <template v-else-if="(modal === 'complete' || modal === 'notes') && selected && canEdit">
+        <form class="progress-form" @submit.prevent="saveProgress">
+          <div class="progress-context">
+            <strong>{{ selected.title }}</strong>
+            <p>{{ longDate(selectedDate, dateCalendar) }} · {{ formatTime(selected.start) }}</p>
+          </div>
+          <label for="session-notes">ملاحظات الحلقة <span v-if="modal === 'complete'">(اختياري)</span></label>
+          <textarea id="session-notes" ref="notesField" v-model="progressNotes" :disabled="saving" rows="4"
+            aria-describedby="notes-hint" placeholder="مثال: تمت مراجعة سورة الكهف حتى الآية ٢٠"></textarea>
+          <p id="notes-hint" class="date-secondary">تظهر الملاحظات لمحرّري الجدول فقط، ويمكنك اختيار مشاركتها في رسالة واتساب.</p>
+          <p v-if="selected.notes && !progressNotes.trim()" class="form-error" role="alert">
+            سيؤدي الحفظ إلى مسح الملاحظات السابقة.
+          </p>
+          <div class="dialog-actions">
+            <button type="submit" class="button primary"
+              :disabled="busy || !ready || (modal === 'notes' && progressNotes.trim() === (selected.notes || ''))">
+              <CircleCheck v-if="modal === 'complete'" :size="17" />
+              {{ saving ? 'جارٍ الحفظ…' : modal === 'complete' ? 'تأكيد الإتمام' : 'حفظ الملاحظات' }}
+            </button>
+            <button type="button" class="button secondary" :disabled="saving" @click="openModal('details')">إلغاء</button>
+          </div>
+        </form>
+      </template>
+
+      <template v-else-if="modal === 'reset-progress' && selected && canEdit">
+        <div class="progress-context">
+          <strong>{{ selected.title }}</strong>
+          <p>{{ longDate(selectedDate, dateCalendar) }} · {{ formatTime(selected.start) }}</p>
+        </div>
+        <div class="progress-warning" role="alert">
+          <CircleAlert :size="20" aria-hidden="true" />
+          <p>
+            {{ selected.completed ? 'ستعود الحلقة إلى حالة «غير مكتملة».' : '' }}
+            {{ selected.notes ? 'ستُحذف ملاحظات هذه الحلقة نهائيًا.' : '' }}
+            لن يتغيّر موعدها أو أي تكرار آخر لها.
+          </p>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="button danger" :disabled="busy || !ready" @click="saveProgress">تأكيد إعادة الضبط</button>
+          <button type="button" class="button secondary" :disabled="saving" @click="openModal('details')">إلغاء</button>
         </div>
       </template>
 
@@ -1112,12 +1231,17 @@ function blockStyle(block) {
         <p class="share-date">{{ longDate(dayToShare.date, dateCalendar) }}</p>
         <div v-if="timeZones.length" class="room-form message-zone">
           <label>بأي توقيت تظهر المواعيد للناس في الرسالة؟
-            <select v-model="messageZoneId" required @change="copyStatus = ''">
+            <select v-model="messageZoneId" required>
               <option disabled value="">اختر توقيت الرسالة</option>
               <option v-for="zone in timeZones" :key="zone.id" :value="zone.id">{{ zoneOption(zone, dayToShare.date) }}</option>
             </select>
           </label>
         </div>
+        <fieldset v-if="canEdit && timeZones.length" class="share-options">
+          <legend>ماذا تريد أن يظهر في الرسالة؟</legend>
+          <label><input v-model="includeStatus" type="checkbox" name="include-status" /> حالة الحلقة</label>
+          <label><input v-model="includeNotes" type="checkbox" name="include-notes" /> الملاحظات</label>
+        </fieldset>
         <template v-if="whatsAppMessage">
           <textarea ref="messageField" class="share-message" aria-label="نص رسالة واتساب" :value="whatsAppMessage"
             rows="14" readonly></textarea>

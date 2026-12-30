@@ -62,7 +62,8 @@ export function sessionSeriesId(id) {
 export function copySessionToDate(session, date) {
   const timing = timingFromInput(date, session.start, sessionDuration(session))
   if (!timing) return null
-  return { ...session, ...timing, id: `repeat:${date}:${sessionSeriesId(session.id)}`, demo: false }
+  const { completed, notes, revision, ...details } = session
+  return { ...details, ...timing, id: `repeat:${date}:${sessionSeriesId(session.id)}`, demo: false }
 }
 
 export function weekLabel(first, last, calendar = 'gregory') {

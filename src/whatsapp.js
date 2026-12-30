@@ -26,28 +26,31 @@ function formatMessageTime(time) {
   return `${clock} مساءً`
 }
 
-function formatSession(session, link) {
+function formatSession(session, link, { includeStatus, includeNotes }) {
   const teacher = oneLine(session.teacher)
   const coordinator = oneLine(session.coordinator)
+  const notes = includeNotes && session.notes?.trim()
   const nextDay = session.endsNextDay ? ` (${endDayLabel(session)})` : ''
   return [
     `▫️ ${bold(session.title)}`,
     `⏰ من ${formatMessageTime(session.start)} إلى ${formatMessageTime(session.end)}${nextDay}`,
     `📖 المعلّم · ${teacher}`,
     coordinator && `👤 المشرف · ${coordinator}`,
+    includeStatus && (session.completed ? '✅ الحالة · مكتملة' : '◯ الحالة · غير مكتملة'),
+    notes && `📝 الملاحظات · ${notes}`,
     link && `🔗 ${link}`,
   ].filter(Boolean).join('\n')
 }
 
-function formatRoom(name, sessions) {
+function formatRoom(name, sessions, options) {
   const links = sessions.map(session => roomUrl(session.link))
   const sharedLink = links.every(link => link === links[0]) ? links[0] : ''
   const header = [`🕌 ${bold(name || 'حلقات بدون غرفة محددة')}`, sharedLink && `🔗 ${sharedLink}`].filter(Boolean).join('\n')
-  const sessionList = sessions.map((session, index) => formatSession(session, sharedLink ? '' : links[index])).join(sessionDivider)
+  const sessionList = sessions.map((session, index) => formatSession(session, sharedLink ? '' : links[index], options)).join(sessionDivider)
   return `${header}\n\n${sessionList}`
 }
 
-function formatDay(dateKey, sessions) {
+function formatDay(dateKey, sessions, options) {
   const date = new Date(`${dateKey}T12:00:00`)
   const name = dayNames[(date.getDay() + 1) % 7]
   const rooms = new Map()
@@ -59,11 +62,11 @@ function formatDay(dateKey, sessions) {
   const names = [...rooms.keys()].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }))
   if (rooms.has('')) names.push('')
   const heading = `🗓️ ${bold(name)} · ${dateLabel(date, hijriCalendar)}\n${dateLabel(date)}`
-  const roomList = names.map(name => formatRoom(name, rooms.get(name))).join(roomDivider)
+  const roomList = names.map(name => formatRoom(name, rooms.get(name), options)).join(roomDivider)
   return `${heading}\n\n${roomList}`
 }
 
-export function formatWhatsAppDay(day, schedule, zone) {
+export function formatWhatsAppDay(day, schedule, zone, options = {}) {
   if (!zone) return ''
   // Share exactly the sessions selected in the browser. In the recipients'
   // zone these may start on different days, even in a different week.
@@ -88,6 +91,6 @@ export function formatWhatsAppDay(day, schedule, zone) {
     `🕒 ${bold(`جميع المواعيد بتوقيت ${zone.label}`)}`,
   ].join('\n')
 
-  const sections = [...days].map(([date, entries]) => formatDay(date, entries))
+  const sections = [...days].map(([date, entries]) => formatDay(date, entries, options))
   return [header, ...sections, 'بارك الله فيكم وفي أوقاتكم.'].join('\n\n')
 }
