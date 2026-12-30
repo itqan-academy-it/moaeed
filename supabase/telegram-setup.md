@@ -8,6 +8,30 @@ Use the existing Itqan bot and the Supabase project used by the website. The rem
 4. Apply pending migrations in order. For manually managed projects, verify the current schema first. A database with `public.sessions.starts_at`, `ends_at` and `public.time_zones` already has the UTC migration. Apply `20261229000400_time_zone_management_and_teacher_alerts.sql` once to add per-teacher alert preferences and editor permissions for time zones.
 5. Publish the new website build and refresh open schedule pages. Older pages can still read the Cairo projection from `get_schedule`. Use the updated editor for UTC writes. The teacher invite webhook stays in place.
 
+### Check the sending bot without sending a message
+
+An invitation can work even if the reminder worker has a wrong bot token. In the Edge Function secret named `TELEGRAM_BOT_TOKEN`, paste only the token from BotFather. The worker rejects a missing or malformed token before claiming any reminders.
+
+To verify the token and webhook together, replace `PROJECT_REF` with the current project's reference and run this in that project's SQL editor. The scheduled-call secret stays in Vault and the authenticated worker only calls `getWebhookInfo` for this check.
+
+```sql
+select net.http_post(
+  url := 'https://PROJECT_REF.supabase.co/functions/v1/teacher-telegram-reminders?check=telegram',
+  headers := jsonb_build_object('Authorization', 'Bearer ' || decrypted_secret, 'Content-Type', 'application/json'),
+  body := '{}'::jsonb,
+  timeout_milliseconds := 18000
+) as check_id
+from vault.decrypted_secrets where name = 'telegram_cron_secret';
+```
+
+After the first query commits, replace `CHECK_ID` with the returned number and run the second query separately.
+
+```sql
+select status_code, timed_out, content from net._http_response where id = CHECK_ID;
+```
+
+HTTP 200 with `webhook_matches` set to `true` confirms the bot points to this project's invitation function. HTTP 409 indicates a missing or different webhook. HTTP 503 with `invalid_token_format` means the worker's token needs correction. HTTP 502 indicates a Telegram or connection error. No reminder is claimed by the check. Verify actual delivery in `public.teacher_reminder_delivery`, where `sent` means Telegram accepted the message.
+
 ### Time zones and delivery
 
 The editor, week boundaries, repeats and day deletion use the browser's local time. PostgreSQL stores both endpoints as `timestamptz`. The UTC migration interprets old appointments in the saved session zone, with Cairo as the default, and preserves the duration. Changing a teacher's zone leaves the start, end and reminder deadline unchanged.

@@ -77,7 +77,7 @@ test('Telegram sends the date and time supplied for each teacher independently o
   const response = await handleTeacherReminders(new Request('https://example.test', {
     method: 'POST', headers: { Authorization: 'Bearer fixture' },
   }), {
-    token: 'fixture', secret: 'fixture',
+    token: '12345:fixture_token_for_testing_only', secret: 'fixture',
     claim: async () => pending.length ? { ...pending.shift(), title: 'تلاوة' } : null,
     finish: async (_, status) => assert.equal(status, 'sent'),
     send: async (_, options) => {

@@ -8,6 +8,7 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 Deno.serve(request => handleTeacherReminders(request, {
   secret: Deno.env.get('TELEGRAM_REMINDER_CRON_SECRET') ?? Deno.env.get('TELEGRAM_CRON_SECRET'),
   token: Deno.env.get('TELEGRAM_BOT_TOKEN'),
+  webhookUrl: new URL('/functions/v1/teacher-telegram', Deno.env.get('SUPABASE_URL')!).href,
   claim: async () => {
     const { data, error } = await db.rpc('claim_teacher_reminder')
     if (error) throw error
