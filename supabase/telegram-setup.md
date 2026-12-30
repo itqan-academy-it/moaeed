@@ -39,7 +39,7 @@ The editor, week boundaries, repeats and day deletion use the browser's local ti
 
 In **إدارة المعلّمين**, choose the zone for each teacher's private Telegram messages. For example, 17:00 UTC in December appears as 19:00 in Cairo and 20:00 in Makkah. With a 20-minute lead, the first alert is due at 16:40 UTC and the second at 17:00 UTC. Both show the teacher's local date, start time and zone label.
 
-Each alert includes the latest saved session notes at the time the worker claims it. Editing or clearing a note between alerts changes the second message. The worker omits blank notes and shortens very long messages to fit the [Telegram message limit](https://core.telegram.org/bots/api#sendmessage). The full note stays in the editor. WhatsApp sharing options do not affect private Telegram alerts.
+Each alert highlights the session title and local time. A valid room link appears as a **دخول الحلقة** button. The worker quotes the latest saved notes when it claims the alert. A missing note or one containing only whitespace or invisible formatting characters leaves out the entire notes section. Editing or clearing a note between alerts changes the second message. Very long notes are shortened to fit the [Telegram message limit](https://core.telegram.org/bots/api#sendmessage). The full note stays in the editor. WhatsApp sharing options do not affect private Telegram alerts.
 
 Open **الإعدادات** and choose **المناطق الزمنية** to add, edit or delete zones. Changes appear in both teacher and WhatsApp selectors. Choose a fixed offset for a constant difference from UTC, or select a region under **حساب فرق التوقيت** for automatic seasonal changes. Editing a zone updates how its teachers see their reminders while preserving the UTC times of all sessions.
 

@@ -87,6 +87,6 @@ test('Telegram sends the date and time supplied for each teacher independently o
   })
   assert.equal(response.status, 204)
   assert.deepEqual(sent.map(item => item.chat_id), [101, 102])
-  assert.match(sent[0].text, /الجمعة.*12:30 ص بتوقيت مكة المكرمة/)
-  assert.match(sent[1].text, /الخميس.*11:30 م بتوقيت القاهرة/)
+  assert.match(sent[0].text, /الجمعة.*\n🕒 12:30 ص بتوقيت مكة المكرمة/)
+  assert.match(sent[1].text, /الخميس.*\n🕒 11:30 م بتوقيت القاهرة/)
 })

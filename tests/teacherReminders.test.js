@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatTeacherReminder, handleTeacherReminders } from '../supabase/functions/teacher-telegram-reminders/reminders.js'
+import { buildTeacherMessage, formatTeacherReminder, handleTeacherReminders } from '../supabase/functions/teacher-telegram-reminders/reminders.js'
 
 const token = '12345:fixture_token_for_testing_only'
 const webhookUrl = 'https://example.test/functions/v1/teacher-telegram'
@@ -31,21 +31,45 @@ test('the advance and start messages use the latest note and the same teacher-lo
   assert.equal(response.status, 204)
   assert.deepEqual(outcomes, [['a', 'sent'], ['b', 'sent']])
   assert.equal(messages.length, 2)
-  for (const { text, chat_id } of messages) {
+  for (const { text, chat_id, entities, reply_markup } of messages) {
     assert.equal(chat_id, 12345)
     assert.match(text, /7:30 م بتوقيت مكة المكرمة/)
-    assert.ok(text.includes(lesson.meeting_url))
+    assert.ok(text.includes('📖 التلاوة'))
+    assert.equal(text.includes(lesson.meeting_url), false)
+    assert.deepEqual(reply_markup.inline_keyboard, [[{ text: '🔗 دخول الحلقة', url: lesson.meeting_url }]])
+    const bold = entities.filter(item => item.type === 'bold').map(item => text.slice(item.offset, item.offset + item.length))
+    assert.deepEqual(bold, [text.split('\n')[0], '📖 التلاوة', '🕒 7:30 م بتوقيت مكة المكرمة', '📝 ملاحظات الحلقة'])
   }
-  assert.match(messages[0].text, /تذكير بحلقة «التلاوة».*ملاحظات الحلقة\nمراجعة\nسورة الكهف$/s)
-  assert.match(messages[1].text, /حان الآن موعد حلقة «التلاوة».*ملاحظات الحلقة\nتعديل المراجعة$/s)
+  assert.match(messages[0].text, /^🔔 تذكير بموعد الحلقة.*ملاحظات الحلقة\nمراجعة\nسورة الكهف$/s)
+  assert.match(messages[1].text, /^🟢 حان موعد الحلقة الآن.*ملاحظات الحلقة\nتعديل المراجعة$/s)
   assert.doesNotMatch(messages[1].text, /سورة الكهف/)
 })
 
-test('omit blank notes and keep long notes within one Telegram message', () => {
+test('blank notes leave no heading, quote or extra space on either alert', () => {
+  for (const reminder_kind of ['advance', 'start']) {
+    const original = buildTeacherMessage({ ...lesson, reminder_kind })
+    assert.doesNotMatch(original.text, /ملاحظات|📝|\s$/)
+    assert.ok(!original.entities.some(item => item.type === 'blockquote'))
+    for (const notes of [null, undefined, '', '   ', '\r\n\t ', '\u00a0\u200b\u200f']) {
+      assert.deepEqual(buildTeacherMessage({ ...lesson, reminder_kind, notes }), original)
+    }
+  }
+})
+
+test('notes use literal text and the button requires a valid meeting link', () => {
+  const notes = '📖 مراجعة <الآيات> & **تدريب**\nالسطر الثاني'
+  const message = buildTeacherMessage({ ...lesson, title: '📚 <الحفظ>', notes, meeting_url: 'javascript:void(0)' })
+  assert.equal(message.reply_markup, undefined)
+  const { offset, length } = message.entities.find(item => item.type === 'blockquote')
+  assert.equal(message.text.slice(offset, offset + length), notes)
+  assert.ok(message.text.includes('📚 <الحفظ>'))
+  assert.equal(message.parse_mode, undefined)
+})
+
+test('long notes fit one Telegram message with valid quote boundaries', () => {
   const original = formatTeacherReminder(lesson)
-  assert.doesNotMatch(original, /ملاحظات/)
-  assert.equal(formatTeacherReminder({ ...lesson, notes: '  \n' }), original)
-  const text = formatTeacherReminder({ ...lesson, notes: '📖'.repeat(5000) })
+  const { text, entities } = buildTeacherMessage({ ...lesson, notes: '📖'.repeat(5000) })
+  assert.equal(entities.at(-1).offset + entities.at(-1).length, text.length)
   assert.ok(text.startsWith(original))
   assert.ok(text.endsWith('…'))
   assert.ok(text.length <= 4096)

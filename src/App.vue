@@ -658,10 +658,10 @@ function blockStyle(block) {
               <span>الأسبوع التالي</span> <ChevronLeft :size="18" aria-hidden="true" />
             </button>
           </div>
-          <button type="button" class="button primary"
-            :disabled="busy || !ready || !sourceSessions.length || (!canEdit && !!user)"
-            :title="canEdit ? 'نسخ حلقات الأسبوع إلى أسبوع آخر' : user ? 'يتطلب نسخ الحلقات صلاحية التعديل' : 'سجّل الدخول لنسخ الحلقات'"
-            @click="openModal(canEdit ? 'copy-week' : 'sign-in')">
+          <button v-if="user" type="button" class="button primary"
+            :disabled="busy || !ready || !sourceSessions.length || !canEdit"
+            :title="canEdit ? 'نسخ حلقات الأسبوع إلى أسبوع آخر' : 'يتطلب نسخ الحلقات صلاحية التعديل'"
+            @click="openModal('copy-week')">
             <Copy :size="17" aria-hidden="true" /> نسخ حلقات الأسبوع
           </button>
         </div>

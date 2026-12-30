@@ -4,22 +4,43 @@ const dateFormatter = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', time
 const maxMessageLength = 4096
 
 export function formatTeacherReminder(reminder) {
+  return buildTeacherMessage(reminder).text
+}
+
+export function buildTeacherMessage(reminder) {
   const date = dateFormatter.format(new Date(`${reminder.local_date}T12:00:00Z`))
   const start = formatTime(reminder.local_time.slice(0, 5))
   const link = roomUrl(reminder.meeting_url)
   const notes = reminder.notes?.trim()
-  const message = [
-    'أكاديمية إتقان',
-    reminder.reminder_kind === 'start'
-      ? `حان الآن موعد حلقة «${reminder.title}»`
-      : `تذكير بحلقة «${reminder.title}»`,
-    `${date}، الساعة ${start} بتوقيت ${reminder.time_zone_label ?? reminder.time_zone}`,
-    link && `رابط الدخول ${link}`,
-    notes && `\nملاحظات الحلقة\n${notes}`,
-  ].filter(Boolean).join('\n')
-  // Keep each alert in one message, preserving the time and link before long notes.
-  if (message.length <= maxMessageLength) return message
-  return message.slice(0, maxMessageLength - 1).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '…'
+  let text = ''
+  const entities = []
+  // Telegram and JS both count UTF-16 units. Explicit ranges keep teacher
+  // content literal, even with emojis, markup or line breaks.
+  function line(value, type, separator = '\n') {
+    if (text) text += separator
+    if (type) entities.push({ type, offset: text.length, length: value.length })
+    text += value
+  }
+
+  line(reminder.reminder_kind === 'start' ? '🟢 حان موعد الحلقة الآن' : '🔔 تذكير بموعد الحلقة', 'bold')
+  line('أكاديمية إتقان لتعليم وتجويد القرآن')
+  line(`📖 ${reminder.title}`, 'bold', '\n\n')
+  line(`🗓 ${date}`)
+  line(`🕒 ${start} بتوقيت ${reminder.time_zone_label ?? reminder.time_zone}`, 'bold')
+
+  if (notes && /[^\s\p{Cf}]/u.test(notes)) {
+    line('📝 ملاحظات الحلقة', 'bold', '\n\n')
+    const room = maxMessageLength - text.length - 1
+    const visible = notes.length <= room ? notes
+      : notes.slice(0, room - 1).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '…'
+    line(visible, 'blockquote')
+  }
+
+  return {
+    text, entities,
+    reply_markup: link ? { inline_keyboard: [[{ text: '🔗 دخول الحلقة', url: link }]] } : undefined,
+    link_preview_options: { is_disabled: true },
+  }
 }
 
 // Telegram URLs contain credentials. Never log a raw error, response or request.
@@ -49,9 +70,9 @@ async function checkTelegram(token, webhookUrl, send) {
 }
 
 async function sendReminder(token, reminder, send) {
-  let text
+  let message
   try {
-    text = formatTeacherReminder(reminder)
+    message = buildTeacherMessage(reminder)
   } catch {
     return { status: 'failed', reason: 'invalid_reminder' }
   }
@@ -59,10 +80,7 @@ async function sendReminder(token, reminder, send) {
     const response = await send(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: Number(reminder.chat_id), text,
-        link_preview_options: { is_disabled: true },
-      }),
+      body: JSON.stringify({ chat_id: Number(reminder.chat_id), ...message }),
       signal: AbortSignal.timeout(8000), redirect: 'error',
     })
     const result = await response.json().catch(() => null)
