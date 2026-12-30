@@ -47,7 +47,7 @@ const visibleTeachers = computed(() => {
 })
 const alertHint = computed(() => {
   if (!editor.value?.alertsEnabled) return 'لن يتلقّى المعلّم تذكيرات بالحلقات.'
-  if (editor.value.linked) return 'يتلقّى المعلّم تذكيرًا قبل كل حلقة، ويظهر الموعد بتوقيته المحلي.'
+  if (editor.value.linked) return 'يتلقّى المعلّم تنبيهًا قبل الحلقة وآخر عند بدايتها، مع الموعد بتوقيته المحلي وملاحظات الحلقة.'
   if (editor.value.pending) return 'تبدأ التذكيرات بعد تفعيل المعلّم رابط الدعوة.'
   return 'بعد الحفظ، أرسل للمعلّم رابط الدعوة لتفعيل التذكيرات.'
 })

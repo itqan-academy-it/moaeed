@@ -6,7 +6,8 @@ Use the existing Itqan bot and the Supabase project used by the website. The rem
 2. In that project's Edge Function secrets, set `TELEGRAM_BOT_TOKEN` to the same bot that teachers connected to. Use `TELEGRAM_REMINDER_CRON_SECRET` for scheduled calls. The worker falls back to `TELEGRAM_CRON_SECRET` on installations using the earlier setting.
 3. In the same project’s Vault, set `telegram_reminder_function_url` to `https://<project-ref>.supabase.co/functions/v1/teacher-telegram-reminders`. Set `telegram_cron_secret` to the value of the worker's scheduled-call secret.
 4. Apply pending migrations in order. For manually managed projects, verify the current schema first. A database with `public.sessions.starts_at`, `ends_at` and `public.time_zones` already has the UTC migration. Apply `20261229000400_time_zone_management_and_teacher_alerts.sql` once to add per-teacher alert preferences and editor permissions for time zones.
-5. Publish the new website build and refresh open schedule pages. Older pages can still read the Cairo projection from `get_schedule`. Use the updated editor for UTC writes. The teacher invite webhook stays in place.
+5. For two alerts per session, apply `20261230000100_session_progress.sql` before `20261230000200_teacher_start_alerts.sql`. Deploy the updated reminder worker before enabling the second alert. Existing deliveries retain their status as advance reminders.
+6. Publish the new website build and refresh open schedule pages. Older pages can still read the Cairo projection from `get_schedule`. Use the updated editor for UTC writes. The teacher invite webhook stays in place.
 
 ### Check the sending bot without sending a message
 
@@ -36,21 +37,23 @@ HTTP 200 with `webhook_matches` set to `true` confirms the bot points to this pr
 
 The editor, week boundaries, repeats and day deletion use the browser's local time. PostgreSQL stores both endpoints as `timestamptz`. The UTC migration interprets old appointments in the saved session zone, with Cairo as the default, and preserves the duration. Changing a teacher's zone leaves the start, end and reminder deadline unchanged.
 
-In **إدارة المعلّمين**, choose the zone for each teacher's private Telegram messages. For example, 17:00 UTC in December appears as 19:00 in Cairo and 20:00 in Makkah. With the default lead, the job can send the reminder from 16:30 UTC. Each message includes the teacher's local date, start time and zone label.
+In **إدارة المعلّمين**, choose the zone for each teacher's private Telegram messages. For example, 17:00 UTC in December appears as 19:00 in Cairo and 20:00 in Makkah. With a 20-minute lead, the first alert is due at 16:40 UTC and the second at 17:00 UTC. Both show the teacher's local date, start time and zone label.
+
+Each alert includes the latest saved session notes at the time the worker claims it. Editing or clearing a note between alerts changes the second message. The worker omits blank notes and shortens very long messages to fit the [Telegram message limit](https://core.telegram.org/bots/api#sendmessage). The full note stays in the editor. WhatsApp sharing options do not affect private Telegram alerts.
 
 Open **الإعدادات** and choose **المناطق الزمنية** to add, edit or delete zones. Changes appear in both teacher and WhatsApp selectors. Choose a fixed offset for a constant difference from UTC, or select a region under **حساب فرق التوقيت** for automatic seasonal changes. Editing a zone updates how its teachers see their reminders while preserving the UTC times of all sessions.
 
 Sessions use their assigned teacher's current zone. To delete a zone, first move every teacher using it to another zone. The database enforces this relationship even when a teacher has no sessions. A WhatsApp preview does not create a permanent link to a zone.
 
-The **إرسال تنبيهات الحلقات للمعلّم عبر تيليجرام** checkbox in **إدارة المعلّمين** defaults to enabled for new and existing teachers. Turning it off keeps Telegram connected. The scheduler checks `teachers.alerts_enabled` before each new claim or retry. An already in-flight message can still arrive. Re-enabling allows eligible reminders inside the current window, and previously delivered reminders stay deduplicated.
+The **تنبيهات الحلقات عبر تيليجرام** checkbox in **إدارة المعلّمين** controls both alerts. It defaults to enabled for new teachers. Turning it off keeps Telegram connected. The scheduler checks `teachers.alerts_enabled` before each new claim or retry. An already in-flight message can still arrive. Re-enabling allows eligible reminders inside the current window, and previously delivered reminders stay deduplicated.
 
 **رسالة واتساب** asks which zone the audience should see before showing the preview. It keeps the selected browser-day sessions and room filter, groups by date in the chosen zone and labels that zone in the message. This selection only affects the shared text.
 
-Open **الإعدادات** in the navigation bar and set **التذكير قبل الحلقة (بالدقائق)** to a whole number from 1 to 1440. Select **حفظ الإعدادات** to apply the lead time to all teachers. The default is 30 minutes. To change how often the system checks for due reminders, edit `teacher-telegram-reminders` in the Supabase Cron dashboard. [Supabase Cron](https://supabase.com/docs/guides/cron)
+Open **الإعدادات** in the navigation bar and set **موعد التنبيه الأول قبل الحلقة (بالدقائق)** to a whole number from 1 to 1440. Select **حفظ الإعدادات** to apply the lead time to all teachers. Only the first alert uses this value. The default is 30 minutes. The [Supabase Cron](https://supabase.com/docs/guides/cron) job `teacher-telegram-reminders` checks every minute.
 
 To test, assign an upcoming session to your own connected teacher account and put its start inside the reminder window using your browser’s time. The next check should send a private message with the session name, local start time, and room link if available. Sessions with a name entered as text can be updated by selecting the managed teacher in **تعديل الحلقة**.
 
-`public.teacher_reminder_delivery` records delivery attempts by session, teacher, and start instant. A temporarily rejected message can retry while the session is still upcoming. An `uncertain` result means the send may have reached Telegram, so check the teacher’s chat before sending a replacement.
+`public.teacher_reminder_delivery` records attempts by session, teacher, start instant and `reminder_kind`. The `advance` window closes when the session starts. The `start` alert is due on the first tick at or after the start. It can catch up or retry for up to five minutes, ending sooner if the session ends. An `uncertain` result means the send may have reached Telegram, so check the teacher’s chat before sending a replacement.
 
 ## Teacher invitations
 

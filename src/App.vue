@@ -1140,7 +1140,7 @@ function blockStyle(block) {
           <label for="session-notes">ملاحظات الحلقة <span v-if="modal === 'complete'">(اختياري)</span></label>
           <textarea id="session-notes" ref="notesField" v-model="progressNotes" :disabled="saving" rows="4"
             aria-describedby="notes-hint" placeholder="مثال: تمت مراجعة سورة الكهف حتى الآية ٢٠"></textarea>
-          <p id="notes-hint" class="date-secondary">تظهر الملاحظات لمحرّري الجدول فقط، ويمكنك اختيار مشاركتها في رسالة واتساب.</p>
+          <p id="notes-hint" class="date-secondary">تظهر الملاحظات لمحرّري الجدول وتُرفق تلقائيًا بتنبيهات تيليجرام لمعلّم الحلقة. مشاركتها في واتساب اختيارية.</p>
           <p v-if="selected.notes && !progressNotes.trim()" class="form-error" role="alert">
             سيؤدي الحفظ إلى مسح الملاحظات السابقة.
           </p>

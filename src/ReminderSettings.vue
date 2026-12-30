@@ -53,7 +53,7 @@ onMounted(loadSettings)
 <template>
   <section class="reminder-settings" aria-labelledby="reminder-heading">
     <h3 id="reminder-heading">تنبيهات المعلّمين</h3>
-    <p class="date-secondary">تُرسل التذكيرات قبل بداية الحلقة للمعلّمين المرتبطين بتيليجرام ممن فُعّلت لهم التنبيهات.</p>
+    <p class="date-secondary">يتلقّى المعلّم المرتبط بتيليجرام عند تفعيل التنبيهات رسالتين، الأولى قبل الحلقة بالمدة المحدّدة أدناه، والثانية عند بدايتها. تتضمّن كل رسالة ملاحظات الحلقة إن وُجدت.</p>
     <p v-if="loading" role="status">جارٍ تحميل الإعدادات…</p>
     <template v-else-if="savedMinutes === null">
       <p class="form-error" role="alert">{{ error }}</p>
@@ -62,7 +62,7 @@ onMounted(loadSettings)
       </button>
     </template>
     <form v-else class="account-form" @submit.prevent="saveSettings">
-      <label>التذكير قبل الحلقة (بالدقائق)
+      <label>موعد التنبيه الأول قبل الحلقة (بالدقائق)
         <input v-model.number="minutes" type="number" min="1" max="1440" step="1" inputmode="numeric"
           required :disabled="saving" :aria-invalid="!valid" aria-describedby="reminder-range" />
       </label>

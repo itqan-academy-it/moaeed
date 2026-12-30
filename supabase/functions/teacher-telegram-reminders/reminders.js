@@ -1,17 +1,25 @@
 import { formatTime, roomUrl } from '../../../src/calendar.js'
 
 const dateFormatter = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: 'UTC' })
+const maxMessageLength = 4096
 
 export function formatTeacherReminder(reminder) {
   const date = dateFormatter.format(new Date(`${reminder.local_date}T12:00:00Z`))
   const start = formatTime(reminder.local_time.slice(0, 5))
   const link = roomUrl(reminder.meeting_url)
-  return [
+  const notes = reminder.notes?.trim()
+  const message = [
     'أكاديمية إتقان',
-    `تذكير بحلقة «${reminder.title}»`,
+    reminder.reminder_kind === 'start'
+      ? `حان الآن موعد حلقة «${reminder.title}»`
+      : `تذكير بحلقة «${reminder.title}»`,
     `${date}، الساعة ${start} بتوقيت ${reminder.time_zone_label ?? reminder.time_zone}`,
     link && `رابط الدخول ${link}`,
+    notes && `\nملاحظات الحلقة\n${notes}`,
   ].filter(Boolean).join('\n')
+  // Keep each alert in one message, preserving the time and link before long notes.
+  if (message.length <= maxMessageLength) return message
+  return message.slice(0, maxMessageLength - 1).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '…'
 }
 
 // Telegram URLs contain credentials. Never log a raw error, response or request.

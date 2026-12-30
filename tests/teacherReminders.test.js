@@ -1,11 +1,55 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { handleTeacherReminders } from '../supabase/functions/teacher-telegram-reminders/reminders.js'
+import { formatTeacherReminder, handleTeacherReminders } from '../supabase/functions/teacher-telegram-reminders/reminders.js'
 
 const token = '12345:fixture_token_for_testing_only'
 const webhookUrl = 'https://example.test/functions/v1/teacher-telegram'
 const request = (query = '', secret = 'fixture') => new Request(`https://example.test/worker${query}`, {
   method: 'POST', headers: { Authorization: `Bearer ${secret}` },
+})
+
+const lesson = {
+  chat_id: '12345', title: 'التلاوة', meeting_url: 'https://example.test/lesson',
+  local_date: '2026-12-30', local_time: '19:30:00', time_zone_label: 'مكة المكرمة',
+}
+
+test('the advance and start messages use the latest note and the same teacher-local time', async () => {
+  const alerts = [
+    { ...lesson, attempt_id: 'a', reminder_kind: 'advance', notes: '  مراجعة\nسورة الكهف  ' },
+    { ...lesson, attempt_id: 'b', reminder_kind: 'start', notes: 'تعديل المراجعة' },
+  ]
+  const messages = []
+  const outcomes = []
+  const response = await handleTeacherReminders(request(), {
+    token, secret: 'fixture', claim: () => alerts.shift(),
+    finish: (id, status) => outcomes.push([id, status]),
+    send: async (_, options) => {
+      messages.push(JSON.parse(options.body))
+      return Response.json({ ok: true })
+    },
+  })
+  assert.equal(response.status, 204)
+  assert.deepEqual(outcomes, [['a', 'sent'], ['b', 'sent']])
+  assert.equal(messages.length, 2)
+  for (const { text, chat_id } of messages) {
+    assert.equal(chat_id, 12345)
+    assert.match(text, /7:30 م بتوقيت مكة المكرمة/)
+    assert.ok(text.includes(lesson.meeting_url))
+  }
+  assert.match(messages[0].text, /تذكير بحلقة «التلاوة».*ملاحظات الحلقة\nمراجعة\nسورة الكهف$/s)
+  assert.match(messages[1].text, /حان الآن موعد حلقة «التلاوة».*ملاحظات الحلقة\nتعديل المراجعة$/s)
+  assert.doesNotMatch(messages[1].text, /سورة الكهف/)
+})
+
+test('omit blank notes and keep long notes within one Telegram message', () => {
+  const original = formatTeacherReminder(lesson)
+  assert.doesNotMatch(original, /ملاحظات/)
+  assert.equal(formatTeacherReminder({ ...lesson, notes: '  \n' }), original)
+  const text = formatTeacherReminder({ ...lesson, notes: '📖'.repeat(5000) })
+  assert.ok(text.startsWith(original))
+  assert.ok(text.endsWith('…'))
+  assert.ok(text.length <= 4096)
+  assert.equal(text, Buffer.from(text).toString())
 })
 
 test('invalid bot configuration cannot consume due reminders', async t => {
