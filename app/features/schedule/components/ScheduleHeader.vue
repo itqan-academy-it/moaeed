@@ -7,7 +7,6 @@ import { useWorkspace } from '~/composables/useWorkspace.ts'
 const { state, calendar } = useWorkspace()
 const { ready, canEdit, cloudConfigured, configurationError, busy, refresh } = state
 const { todayKey, today, dateCalendar } = calendar
-
 </script>
 
 <template>

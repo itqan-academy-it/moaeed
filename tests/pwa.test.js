@@ -38,7 +38,10 @@ test('the generated worker serves only the app shell and versioned assets', asyn
     events.fetch({ request, respondWith: response => { result = response } })
     return result
   }
-  assert.equal(await serve('/dashboard/rooms', 'navigate'), '/index.html')
+  for (const path of ['/', '/dashboard', '/dashboard/rooms/', '/dashboard/settings', '/dashboard/teachers']) {
+    assert.equal(await serve(path, 'navigate'), '/index.html')
+  }
+  assert.equal(serve('/unknown', 'navigate'), undefined)
   assert.equal(await serve('/login?redirect=/dashboard', 'navigate'), '/index.html')
   assert.equal(await serve('/_nuxt/app.js'), '/_nuxt/app.js')
   assert.equal(serve('/_nuxt/users.json'), undefined)

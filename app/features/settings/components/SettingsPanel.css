@@ -1,0 +1,5 @@
+.settings-switch { margin-block-end: 18px; }
+.settings-switch button { flex: 1; min-height: 40px; padding-inline: 4px; font-size: .92rem; }
+.reminder-settings, .zone-settings { display: grid; gap: 10px; }
+.reminder-settings h3, .zone-settings h3 { color: var(--accent); font-size: 1.1rem; }
+.reminder-settings > .date-secondary, .zone-settings > .date-secondary { font-size: .94rem; }

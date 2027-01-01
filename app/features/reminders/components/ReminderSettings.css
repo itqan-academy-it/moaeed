@@ -1,0 +1,19 @@
+.reminder-settings > .button { justify-self: start; }
+.reminder-settings form { margin-block-start: 6px; gap: 8px; }
+.reminder-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.reminder-presets button {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  background: white;
+  color: var(--accent);
+  white-space: nowrap;
+  font-size: .9rem;
+}
+.reminder-presets button:hover, .reminder-presets button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.reminder-presets button[aria-pressed="true"] { font-weight: 700; }

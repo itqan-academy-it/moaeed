@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dashboardRoutes } from '#shared/utils/appRoutes.js'
 import ScheduleHeader from '~/features/schedule/components/ScheduleHeader.vue'
 import { accessRedirect } from '~/features/auth/access'
 
@@ -7,12 +8,7 @@ const access = useAccess()
 const { authError, writeError, loadError } = useWorkspace().state
 const links = computed(() => [
   { to: '/', label: 'الجدول' },
-  { to: '/dashboard', label: 'الرئيسية' },
-  { to: '/dashboard/rooms', label: 'الغرف' },
-  ...(access.value === 'editor' ? [
-    { to: '/dashboard/teachers', label: 'المعلّمون' },
-    { to: '/dashboard/settings', label: 'الإعدادات' },
-  ] : []),
+  ...dashboardRoutes.filter(route => route.local || access.value === 'editor'),
 ])
 const allowed = computed(() => access.value !== 'pending' && !accessRedirect(route.path, access.value))
 </script>

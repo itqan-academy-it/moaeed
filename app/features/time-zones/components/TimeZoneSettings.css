@@ -1,0 +1,8 @@
+.zone-form .date-secondary, .zone-form .zone-rules { flex-basis: 100%; }
+.zone-settings .room-list-row { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: 8px 12px; }
+.zone-name { min-width: 0; flex: 1 1 125px; overflow-wrap: anywhere; }
+.zone-usage { display: block; color: var(--muted); font-size: .8rem; }
+.zone-settings > p { overflow-wrap: anywhere; }
+.zone-settings .room-list { margin: 0; }
+.zone-settings bdi { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+#available-zones { margin-block-start: 6px; border-block-start: 1px solid var(--line); padding-block-start: 16px; }

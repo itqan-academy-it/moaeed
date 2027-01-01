@@ -83,3 +83,5 @@ const {
     </ul>
   </section>
 </template>
+
+<style src="./TimeZoneSettings.css"></style>

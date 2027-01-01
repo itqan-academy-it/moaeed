@@ -2,9 +2,11 @@ import { createHash } from 'node:crypto'
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { shellPaths } from '../shared/utils/appRoutes.js'
 
 export async function buildWorker(root) {
-  const worker = await readFile(new URL('./service-worker.js', import.meta.url), 'utf8')
+  const template = await readFile(new URL('./service-worker.js', import.meta.url), 'utf8')
+  const worker = template.replace('__PAGES__', JSON.stringify(shellPaths))
   const files = await readdir(join(root, '_nuxt'), { recursive: true })
   const assets = [
     '/index.html', '/manifest.webmanifest', '/itqan-logo.png', '/itqan-512.png',

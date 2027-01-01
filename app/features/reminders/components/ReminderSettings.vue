@@ -41,3 +41,5 @@ const {
     </form>
   </section>
 </template>
+
+<style src="./ReminderSettings.css"></style>

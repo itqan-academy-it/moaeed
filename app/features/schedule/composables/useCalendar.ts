@@ -61,10 +61,15 @@ export function useCalendar({ sessions, firstDay, today, roomOptions }: Calendar
     { length: lastHour.value - firstHour.value }, (_, index) => firstHour.value + index,
   ))
   const timelineHeight = computed(() => hours.value.length * hourHeight)
-  const days = computed(() => dates.value.map(day => {
-    const entries = visibleSessions.value.filter(session => session.date === day.key)
-    return { ...day, entries, blocks: layoutDay(entries, firstHour.value, timelineHeight.value) }
-  }))
+  const days = computed(() => {
+    const byDate = new Map<string, Session[]>()
+    for (const session of visibleSessions.value) {
+      const entries = byDate.get(session.date)
+      if (entries) entries.push(session)
+      else byDate.set(session.date, [session])
+    }
+    return dates.value.map(day => ({ ...day, entries: byDate.get(day.key) ?? [] }))
+  })
   const agendaDays = computed(() => days.value.filter(day => day.entries.length))
   const activeDate = computed(() => {
     const day = days.value.find(day => day.key === chosenDay.value)
@@ -72,7 +77,14 @@ export function useCalendar({ sessions, firstDay, today, roomOptions }: Calendar
       ?? days.value[0]!
     return staffQuery.value && !day.entries.length ? agendaDays.value[0] ?? day : day
   })
-  const calendarDays = computed(() => isNarrow.value ? days.value.filter(day => day.key === activeDate.value.key) : days.value)
+  // Only WeekView reads this computed value. Mobile needs blocks for one day.
+  const calendarDays = computed(() => {
+    const displayed = isNarrow.value ? [activeDate.value] : days.value
+    return displayed.map(day => ({
+      ...day,
+      blocks: layoutDay(day.entries, firstHour.value, timelineHeight.value),
+    }))
+  })
   const daySessionCounts = computed(() => {
     const counts = new Map()
     for (const session of sessions.value) counts.set(session.date, (counts.get(session.date) ?? 0) + 1)

@@ -32,3 +32,5 @@ const { zoneUsage, teachersError, teachersLoading, refreshTeachers } = useTeache
       :reload="refresh" :busy="busy || teachersLoading" @reload-usage="refreshTeachers" />
   </section>
 </template>
+
+<style src="./SettingsPanel.css"></style>

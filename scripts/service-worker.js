@@ -2,7 +2,7 @@
 const prefix = 'itqan-shell-'
 const cacheName = prefix + '__VERSION__'
 const assets = new Set(__ASSETS__)
-const pages = /^\/(?:login\/?|dashboard(?:\/(?:teachers|rooms|settings))?\/?)?$/i
+const pages = new Set(__PAGES__)
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache =>
@@ -29,7 +29,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  const navigation = request.mode === 'navigate' && pages.test(url.pathname)
+  const navigation = request.mode === 'navigate' && pages.has(url.pathname.toLowerCase().replace(/\/$/, '') || '/')
   const path = navigation ? '/index.html' : url.pathname
   if (!assets.has(path) || (!navigation && url.search)) return
 

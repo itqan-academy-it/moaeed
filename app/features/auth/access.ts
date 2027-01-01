@@ -1,7 +1,9 @@
+import { dashboardRoutes } from '#shared/utils/appRoutes.js'
+
 export type Access = 'pending' | 'local' | 'guest' | 'viewer' | 'editor' | 'unavailable'
 
-const localPages = ['/dashboard', '/dashboard/rooms']
-const dashboardPages = [...localPages, '/dashboard/teachers', '/dashboard/settings']
+const dashboardPages = dashboardRoutes.map(route => route.to)
+const localPages = dashboardRoutes.filter(route => route.local).map(route => route.to)
 
 export function accessRedirect(path: string, access: Access, redirect?: unknown) {
   const page = path.toLowerCase().replace(/\/$/, '')

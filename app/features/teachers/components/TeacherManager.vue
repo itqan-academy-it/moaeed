@@ -263,3 +263,5 @@ async function copyInvite() {
     </ul>
   </div>
 </template>
+
+<style src="./TeacherManager.css"></style>

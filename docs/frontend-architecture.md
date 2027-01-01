@@ -20,7 +20,7 @@ After a schema change, sign in to the Supabase CLI and run `npm run db:types`, t
 
 `app/components/ScheduleWorkspace.vue` keeps the calendar, session and schedule alive across page changes. The default layout serves the public calendar at `/` and the account form at `/login`. The dashboard layout hosts `/dashboard` and its rooms, teachers and settings pages. Feature modules own the forms and panels. Calendar actions still use dialogs.
 
-`app/middleware/access.global.ts` and the workspace share the redirect rules in `app/features/auth/access.ts`. On direct entry the dashboard waits for session and membership resolution before mounting its page. Local mode allows only the dashboard and rooms. Supabase policies enforce data access. Static hosting must serve the SPA entry point for direct route requests.
+`app/middleware/access.global.ts` and `app/composables/useWorkspaceNavigation.ts` share the redirect rules in `app/features/auth/access.ts`. On direct entry the dashboard waits for session and membership resolution before mounting its page. Local mode allows only the dashboard and rooms. Supabase policies enforce data access. Static hosting must serve the SPA entry point for direct route requests.
 
 `app/composables/useWorkspace.ts` provides three groups of refs and actions per app instance. Feature containers call `useWorkspace()` to access `state` for data and permissions, `calendar` for dates and filters, and `dialogs` for navigation. Reusable views receive props and emit events.
 
@@ -37,6 +37,7 @@ After a schema change, sign in to the Supabase CLI and run `npm run db:types`, t
 | `reminders` | Teacher reminder settings |
 | `settings` | Switching between reminders and time zone settings |
 | `sharing` | WhatsApp message formatting and copying |
+| `pwa` | Installation prompts, connection status and worker updates |
 
 ## File conventions
 
@@ -50,6 +51,8 @@ After a schema change, sign in to the Supabase CLI and run `npm run db:types`, t
 2. Put table and RPC calls in the feature's `services/api.ts`. Import the `DatabaseClient` type and `result` from `app/services/supabase.ts`. For paginated reads, pass `readPages` a query factory with a stable sort order including a unique key.
 3. For changes supported in both local and cloud mode, use `applyChange(updateLocal, writeRemote)`. The local callback returns a new schedule object. The remote callback receives `(client, schedule)`, writes the change and lets `useSchedule` reload the server state. See `rooms/composables/useRooms.ts` for a small example.
 4. Add tests under `tests` and run `npm test` and `npm run build`. The Node tests run without Supabase credentials. Database checks in `tests/*.sql` run separately.
+
+Keep feature-only styles next to the owning Vue component and load them with a style source tag. The application stylesheet owns shared layout, typography and controls.
 
 ## Nuxt UI controls
 
@@ -70,6 +73,13 @@ Use `app/components/shared/ScheduleDialog.vue` for the shared Nuxt UI modal, tit
 
 Run `npm run build` to generate the client app and then create `sw.js` from its static files. Deploy the complete output at the origin root over HTTPS. Serve `sw.js` with revalidation enabled, and serve the manifest and worker directly before applying the SPA fallback. Use `npm run preview` on localhost to check installation. Development mode skips worker registration.
 
-The worker precaches the public HTML shell, icons, manifest and selected Nuxt assets. It never adds API responses to the cache. Local schedules still use browser storage. Shared schedules require connectivity and refresh on reconnection when the workspace is idle. Keep the navigation paths in `scripts/service-worker.js` aligned with new pages.
+The worker precaches the public HTML shell, icons, manifest and selected Nuxt assets. It never adds API responses to the cache. Local schedules still use browser storage. Shared schedules require connectivity and refresh on reconnection when the workspace is idle. Register new offline paths in `shared/utils/appRoutes.js`. The build embeds those paths in the worker. Dashboard navigation and local access also use this list.
 
 The calendar shows an install button when the browser offers installation. On iOS use Share → Add to Home Screen. The calendar offers waiting updates outside dialogs and disables activation during saves. Accepting an update reloads the current tab. Other tabs keep running until reloaded.
+
+### Static deployment checklist
+
+1. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` together for a shared schedule. Leave both unset for browser-local mode. Set `TELEGRAM_BOT_USERNAME` for teacher invitations. These values are public in the generated files. Keep service-role keys and bot tokens out of the frontend.
+2. Run `npm ci` followed by `npm run build`. The npm build step generates the service worker after Nuxt generates the static files. Rebuild after changing configuration.
+3. Publish `.output/public/` as one release. Serve `/sw.js` as JavaScript with `Cache-Control: no-cache`, and revalidate HTML, the manifest and `/_nuxt/builds/latest.json`. Reserve long-lived immutable caching for fingerprinted assets. Missing JavaScript and CSS files should return 404.
+4. Check direct loads of `/login` and `/dashboard/rooms`, signed-out redirects and editor access. Once the worker is active, reopen the calendar offline and verify the connection notice. Reconnect and check that the schedule refreshes. On the next release confirm the update prompt appears on the calendar.
