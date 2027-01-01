@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { writeSessionProgress } from './progressApi.js'
+import { writeSessionProgress } from './progressApi.ts'
 
 export function useProgress({ selected, busy, ready, canEdit, applyChange, modal, openModal, closeModal }) {
   const progressNotes = ref('')
@@ -24,7 +24,7 @@ export function useProgress({ selected, busy, ready, canEdit, applyChange, modal
       state => ({
         ...state, sessions: state.sessions.map(item => item.id === session.id ? { ...item, ...progress } : item),
       }),
-      () => writeSessionProgress(session, progress),
+      client => writeSessionProgress(client, session, progress),
     )
     if (!saved || !selected.value) return
     if (!ready.value) return closeModal()

@@ -1,8 +1,11 @@
+import { useRuntimeConfig } from '#app'
+import { errorCode, useCloudClient } from '../../shared/supabase.ts'
 import { computed, nextTick, ref } from 'vue'
-import { clearTeacherTelegram, deleteTeacher, issueTeacherInvite, saveTeacher } from './api.js'
+import { clearTeacherTelegram, deleteTeacher, issueTeacherInvite, saveTeacher } from './api.ts'
 
 export function useTeacherActions(props, editor, saving) {
-  const botName = import.meta.env.TELEGRAM_BOT_USERNAME.trim().replace(/^@/, '')
+  const client = useCloudClient()
+  const botName = useRuntimeConfig().public.telegramBotUsername.trim().replace(/^@/, '')
   const botConfigured = /^[A-Za-z0-9_]{5,32}$/.test(botName)
   const addedId = ref(null)
   const moreId = ref(null)
@@ -24,11 +27,12 @@ export function useTeacherActions(props, editor, saving) {
       await props.reload(scheduleChanged)
       return true
     } catch (failure) {
-      if (failure.code === '23505' && editor.value) nameError.value = 'يوجد معلّم بهذا الاسم بالفعل.'
-      else if (failure.code === '23503') {
+      const code = errorCode(failure)
+      if (code === '23505' && editor.value) nameError.value = 'يوجد معلّم بهذا الاسم بالفعل.'
+      else if (code === '23503') {
         error.value = 'تغيّرت المناطق الزمنية. اختر توقيتًا متاحًا.'
         await props.reload(true)
-      } else if (failure.code === '42501') error.value = 'هذا الحساب لا يملك صلاحية إدارة المعلّمين.'
+      } else if (code === '42501') error.value = 'هذا الحساب لا يملك صلاحية إدارة المعلّمين.'
       else error.value = failureMessage
     } finally {
       saving.value = false
@@ -37,14 +41,14 @@ export function useTeacherActions(props, editor, saving) {
 
   async function persistTeacher(fields) {
     return change(async () => {
-      const teacher = await saveTeacher(fields)
+      const teacher = await saveTeacher(client, fields)
       if (!fields.id) addedId.value = teacher.id
     }, 'تعذّر حفظ بيانات المعلّم. حاول مرة أخرى.', Boolean(fields.id))
   }
 
   function createInvite(teacher) {
     return change(async () => {
-      const { code, expires_at: expiresAt } = await issueTeacherInvite(teacher.id)
+      const { code, expires_at: expiresAt } = await issueTeacherInvite(client, teacher.id)
       invite.value = { teacherId: teacher.id, url: `https://t.me/${botName}?start=${code}`, expiresAt }
       confirmation.value = null
       moreId.value = null
@@ -65,9 +69,9 @@ export function useTeacherActions(props, editor, saving) {
     const remove = confirmation.value?.mode === 'delete'
     return change(async () => {
       if (remove) {
-        await deleteTeacher(teacher.id)
+        await deleteTeacher(client, teacher.id)
       } else {
-        await clearTeacherTelegram(teacher.id)
+        await clearTeacherTelegram(client, teacher.id)
       }
       if (invite.value?.teacherId === teacher.id) invite.value = null
       confirmation.value = null

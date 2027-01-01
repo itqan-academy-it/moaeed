@@ -1,8 +1,10 @@
+import { errorCode, useCloudClient } from '../../shared/supabase.ts'
 import { computed, nextTick, ref, watch } from 'vue'
-import { deleteTimeZone, saveTimeZone } from './api.js'
+import { deleteTimeZone, saveTimeZone } from './api.ts'
 import { zonedTime } from '../../shared/timeZones.js'
 
 export function useTimeZoneEditor(props, saving, reloadUsage) {
+  const client = useCloudClient()
   const offsets = Array.from({ length: 105 }, (_, i) => -720 + i * 15)
   const regions = computed(() => [...new Set([
     'UTC', 'Africa/Cairo', 'Asia/Riyadh', ...props.timeZones.map(zone => zone.iana_name).filter(Boolean),
@@ -72,13 +74,14 @@ export function useTimeZoneEditor(props, saving, reloadUsage) {
         error.value = 'تم حفظ التغيير. حدّث الجدول لعرض القائمة الجديدة.'
       }
     } catch (failure) {
-      if (failure.code === '23503') {
+      const code = errorCode(failure)
+      if (code === '23503') {
         removingId.value = null
         error.value = 'لا يمكن حذف توقيت مرتبط بمعلّم أو حلقة. غيّر توقيت المعلّم أولًا.'
         reloadUsage()
-      } else if (failure.code === '23505') error.value = 'يوجد توقيت بهذا الاسم أو بهذه المنطقة الزمنية.'
-      else if (failure.code === 'PGRST116') error.value = 'تغيّر هذا التوقيت. حدّث الجدول وحاول مرة أخرى.'
-      else if (failure.code === '22023') error.value = 'المنطقة الزمنية المحدّدة غير متاحة.'
+      } else if (code === '23505') error.value = 'يوجد توقيت بهذا الاسم أو بهذه المنطقة الزمنية.'
+      else if (code === 'PGRST116') error.value = 'تغيّر هذا التوقيت. حدّث الجدول وحاول مرة أخرى.'
+      else if (code === '22023') error.value = 'المنطقة الزمنية المحدّدة غير متاحة.'
       else error.value = 'تعذّر حفظ التغيير. حاول مرة أخرى.'
     } finally {
       saving.value = false
@@ -92,13 +95,13 @@ export function useTimeZoneEditor(props, saving, reloadUsage) {
     const ianaName = region.value || null
     const offsetMinutes = ianaName && editing.value?.iana_name === ianaName
       ? editing.value.utc_offset_minutes : offset.value
-    return changeZone(() => saveTimeZone({ id, label, offsetMinutes, ianaName }),
+    return changeZone(() => saveTimeZone(client, { id, label, offsetMinutes, ianaName }),
       id ? `تم تحديث توقيت ${label}.` : `تمت إضافة توقيت ${label} إلى خيارات المعلّمين ورسائل واتساب.`)
   }
 
   function removeZone(zone) {
     if (removingId.value !== zone.id || !canDelete(zone)) return
-    return changeZone(() => deleteTimeZone(zone.id), `تم حذف توقيت ${zone.label}.`)
+    return changeZone(() => deleteTimeZone(client, zone.id), `تم حذف توقيت ${zone.label}.`)
   }
 
   return {

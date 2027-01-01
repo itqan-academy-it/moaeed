@@ -1,39 +1,23 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { demoSessions, predefinedRooms } from '../../shared/calendar.js'
-import { cloudConfigured, supabase } from '../../shared/supabase.js'
-import { useAuth } from '../auth/useAuth.js'
-import { readSessionProgress } from '../sessions/progressApi.js'
-import { importSchedule, readSchedule, readScheduleMembership } from './api.js'
+import { errorCode, useSupabase } from '../../shared/supabase.ts'
+import { loadMessage, writeMessage } from './errors.ts'
+import { useAuth } from '../auth/useAuth.ts'
+import { readSessionProgress } from '../sessions/progressApi.ts'
+import { importSchedule, readSchedule, readScheduleMembership } from './api.ts'
 import { localSchedule, storeSchedule, withBrowserTimes } from './localSchedule.js'
 
 const emptySchedule = { rooms: [], sessions: [] }
 const refreshIntervalMs = 5 * 60 * 1000
 
-function loadMessage(error) {
-  if (error.code === 'UTC_MIGRATION') return 'طبّق تحديث مواعيد UTC والمناطق الزمنية في Supabase لعرض الجدول.'
-  if (error.code === '42501') return 'تعذّر فتح الجدول العام. تحقّق من صلاحيات القراءة في Supabase.'
-  if (error.code === 'PGRST202') return 'أكمل إعداد قاعدة بيانات جدول أكاديمية إتقان في Supabase.'
-  return 'تعذّر تحميل الجدول المشترك. حاول التحديث مرة أخرى.'
-}
-
-function writeMessage(error) {
-  if (error.code === 'PROGRESS_CHANGED') return 'تغيّرت حالة الحلقة أو ملاحظاتها. انسخ أي نص تريد الاحتفاظ به، ثم أغلق النافذة وحدّث الجدول.'
-  if (error.code === '40001') return 'تغيّر الجدول. راجع حلقات الأسبوع قبل تأكيد النسخ مرة أخرى.'
-  if (error.code === 'P0001') return 'يجب أن يكون الجدول المشترك فارغًا لاستيراد البيانات المحلية.'
-  if (error.code === '23505') return 'يوجد سجل بهذا الاسم بالفعل.'
-  if (error.code === '23503' || error.code === 'PGRST116') return 'تغيّر هذا السجل. حدّث الجدول وحاول مرة أخرى.'
-  if (error.code === '42501') return 'هذا الحساب لا يملك صلاحية حفظ التغييرات.'
-  return 'تعذّر حفظ التغييرات في الجدول المشترك. حاول مرة أخرى.'
-}
-
 export function useSchedule(firstDay, isEditing) {
+  const { client, cloudConfigured, configurationError } = useSupabase()
   const local = localSchedule()
   const schedule = ref(cloudConfigured ? emptySchedule : withBrowserTimes(local ?? {
     rooms: Object.values(predefinedRooms), sessions: demoSessions(firstDay),
   }))
   const storageError = ref(false)
-  const configurationError = cloudConfigured && !supabase
-  const { user, authReady, authBusy, authError, signIn, signOut } = useAuth(resetAccount)
+  const { user, authReady, authBusy, authError, signIn, signOut } = useAuth(client, resetAccount)
   const isMember = ref(false)
   const canEdit = computed(() => !cloudConfigured || Boolean(user.value && isMember.value))
   const ready = ref(!cloudConfigured)
@@ -61,6 +45,9 @@ export function useSchedule(firstDay, isEditing) {
 
   function resetAccount() {
     isMember.value = false
+    // Never retain another account's progress while loading the next schedule.
+    schedule.value = emptySchedule
+    ready.value = false
     accountVersion++
     refreshing.value = false
     loadError.value = ''
@@ -70,18 +57,18 @@ export function useSchedule(firstDay, isEditing) {
   }
 
   async function refresh() {
-    if (!supabase || !authReady.value || refreshing.value) return false
+    if (!client || !authReady.value || refreshing.value) return false
     const version = accountVersion
     refreshing.value = true
     loadError.value = ''
 
     try {
       const [updated, membership] = await Promise.all([
-        readSchedule(),
-        user.value ? readScheduleMembership().catch(() => false) : false,
+        readSchedule(client),
+        user.value ? readScheduleMembership(client).catch(() => false) : false,
       ])
       if (membership && version === accountVersion) {
-        const progress = await readSessionProgress()
+        const progress = await readSessionProgress(client)
         updated.sessions = updated.sessions.map(session => ({ ...session, ...progress.get(session.id) }))
       }
       if (version !== accountVersion) return false
@@ -92,7 +79,7 @@ export function useSchedule(firstDay, isEditing) {
     } catch (error) {
       if (version === accountVersion) {
         loadError.value = loadMessage(error)
-        if (error.code === '42501') {
+        if (errorCode(error) === '42501') {
           isMember.value = false
           schedule.value = emptySchedule
           ready.value = false
@@ -109,7 +96,7 @@ export function useSchedule(firstDay, isEditing) {
   }
 
   onMounted(() => {
-    if (!supabase) return
+    if (!client) return
     refreshTimer = window.setInterval(refreshWhenIdle, refreshIntervalMs)
     window.addEventListener('focus', refreshWhenIdle)
   })
@@ -132,7 +119,7 @@ export function useSchedule(firstDay, isEditing) {
     saving.value = true
     writeError.value = ''
     try {
-      await writeRemote(schedule.value)
+      await writeRemote(client, schedule.value)
       if (version !== accountVersion) return false
       const reloaded = await refresh()
       if (version !== accountVersion) return false
@@ -147,7 +134,7 @@ export function useSchedule(firstDay, isEditing) {
   }
 
   function importLocal() {
-    return canImport.value && applyChange(null, () => importSchedule(withBrowserTimes(local)))
+    return canImport.value && applyChange(null, db => importSchedule(db, withBrowserTimes(local)))
   }
 
   return {

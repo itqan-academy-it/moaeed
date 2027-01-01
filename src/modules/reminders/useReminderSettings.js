@@ -1,7 +1,9 @@
+import { useCloudClient } from '../../shared/supabase.ts'
 import { computed, onMounted, ref, watch } from 'vue'
-import { readTeacherReminderSettings, saveTeacherReminderLead } from './api.js'
+import { readTeacherReminderSettings, saveTeacherReminderLead } from './api.ts'
 
 export function useReminderSettings(saving) {
+  const client = useCloudClient()
   const loading = ref(true)
   const savedMinutes = ref(null)
   const minutes = ref(null)
@@ -19,7 +21,7 @@ export function useReminderSettings(saving) {
     loading.value = true
     error.value = ''
     try {
-      const settings = await readTeacherReminderSettings()
+      const settings = await readTeacherReminderSettings(client)
       savedMinutes.value = minutes.value = settings.lead_minutes
     } catch {
       error.value = 'تعذّر تحميل إعدادات التنبيهات.'
@@ -33,7 +35,7 @@ export function useReminderSettings(saving) {
     saving.value = true
     error.value = ''
     try {
-      const settings = await saveTeacherReminderLead(minutes.value)
+      const settings = await saveTeacherReminderLead(client, minutes.value)
       savedMinutes.value = settings.lead_minutes
       saved.value = true
     } catch {

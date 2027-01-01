@@ -1,8 +1,10 @@
+import { useSupabase } from '../../shared/supabase.ts'
 import { computed, ref, watch } from 'vue'
 import { useWorkspace } from '../schedule/workspace.js'
-import { readTeachers } from './api.js'
+import { readTeachers } from './api.ts'
 
 export function useTeachers(active = ref(true)) {
+  const { client } = useSupabase()
   const { sessions, user, canManageTeachers, refresh } = useWorkspace().state
   const teachers = ref([])
   const teachersLoading = ref(false)
@@ -29,12 +31,12 @@ export function useTeachers(active = ref(true)) {
   }, { immediate: true })
 
   async function refreshTeachers() {
-    if (!canManageTeachers.value) return
+    if (!client || !canManageTeachers.value) return
     const version = ++teacherLoadVersion
     teachersLoading.value = true
     teachersError.value = ''
     try {
-      const directory = await readTeachers()
+      const directory = await readTeachers(client)
       if (version === teacherLoadVersion) teachers.value = directory
     } catch {
       if (version === teacherLoadVersion) teachersError.value = 'تعذّر تحميل قائمة المعلّمين.'

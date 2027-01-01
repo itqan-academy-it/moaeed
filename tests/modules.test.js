@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ref } from 'vue'
-import { readPages } from '../src/shared/supabase.js'
+import { readPages } from '../src/shared/supabase.ts'
 import { useRooms } from '../src/modules/rooms/useRooms.js'
 import { useSessionEditor } from '../src/modules/sessions/useSessionEditor.js'
 import { useWeekCopy } from '../src/modules/schedule/useWeekCopy.js'

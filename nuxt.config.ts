@@ -18,7 +18,13 @@ export default defineNuxtConfig({
       link: [{ rel: 'icon', type: 'image/png', sizes: '192x192', href: '/itqan-logo.png' }],
     },
   },
-  // Keep the existing client modules working during the incremental migration.
+  runtimeConfig: {
+    public: {
+      supabaseUrl: process.env.SUPABASE_URL ?? '',
+      supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '',
+      telegramBotUsername: process.env.TELEGRAM_BOT_USERNAME ?? '',
+    },
+  },
   vite: {
     build: {
       rolldownOptions: {
@@ -28,11 +34,6 @@ export default defineNuxtConfig({
           },
         },
       },
-    },
-    define: {
-      'import.meta.env.SUPABASE_URL': JSON.stringify(process.env.SUPABASE_URL ?? ''),
-      'import.meta.env.SUPABASE_PUBLISHABLE_KEY': JSON.stringify(process.env.SUPABASE_PUBLISHABLE_KEY ?? ''),
-      'import.meta.env.TELEGRAM_BOT_USERNAME': JSON.stringify(process.env.TELEGRAM_BOT_USERNAME ?? ''),
     },
   },
 })

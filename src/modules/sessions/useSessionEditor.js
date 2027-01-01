@@ -4,7 +4,7 @@ import {
   timingFromInput, toClockTime, toStoredTime,
 } from '../../shared/calendar.js'
 import { zonedTime } from '../../shared/timeZones.js'
-import { writeSession } from './api.js'
+import { writeSession } from './api.ts'
 
 export function useSessionEditor({ teachers, timeZones, cloudConfigured, roomOptions, roomFilter, applyChange }) {
   const draft = ref({})
@@ -72,7 +72,7 @@ export function useSessionEditor({ teachers, timeZones, cloudConfigured, roomOpt
             ? state.sessions.map(item => item.id === session.id ? { ...item, ...session, demo: false } : item)
             : [...state.sessions, session]
         }),
-        state => writeSession(session, state.roomIds.get(session.room) ?? null, { updating: editing }),
+        (client, state) => writeSession(client, session, state.roomIds.get(session.room) ?? null, { updating: editing }),
       )
       if (saved) return session.date
     }

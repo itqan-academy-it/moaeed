@@ -2,11 +2,17 @@
 
 ## Nuxt entry point
 
-The application uses Nuxt 4 with client-side rendering only. `app/app.vue` supplies the Arabic Nuxt UI locale and mounts the existing Vue schedule. `nuxt.config.ts` sets RTL direction, document metadata and the three public build settings from `.env.example`. The existing Supabase client and feature modules remain under `src/` while the migration is in progress.
+The application uses Nuxt 4 with client-side rendering only. `app/app.vue` supplies the Arabic Nuxt UI locale and mounts the existing Vue schedule. `nuxt.config.ts` sets RTL direction, document metadata and the three public build settings from `.env.example`. Feature modules remain under `src/` while the migration is in progress.
 
 Use Node 24 and `npm ci` for a clean checkout. The development dependencies also include a local Node 24 runtime for npm scripts. Run `npm run dev` locally, `npm run typecheck` for TypeScript, and `npm test` for the Node tests. Run `npm run build` to generate static files in `.output/public/`. Deploy that directory with a fallback to `index.html` for client-side navigation.
 
 `app/assets/css/main.css` loads local font files, Tailwind's theme and utilities, and Nuxt UI. Tailwind Preflight is omitted to preserve the existing browser defaults used by `src/style.css`.
+
+## Supabase
+
+`app/plugins/supabase.client.ts` provides one typed connection per Vue app. In setup, use `useSupabase()` when local mode is supported or `useCloudClient()` in cloud-only features. Pass the client explicitly to services. `auth/useAuth.ts` owns the auth subscription. `schedule/useSchedule.js` checks membership and invalidates pending reads when the account changes.
+
+After a schema change, sign in to the Supabase CLI and run `npm run db:types`, then `npm run typecheck`. The script reads the public schema from the hosted project identified by the app URL, independent of the CLI link. It writes `src/shared/database.types.ts`. Keep validation for JSONB responses such as `get_schedule` in the owning service.
 
 ## Schedule workspace
 
@@ -31,8 +37,8 @@ Use Node 24 and `npm ci` for a clean checkout. The development dependencies also
 ## Adding a feature
 
 1. Put the view and its composable together in the owning module. Keep input validation and asynchronous state in the composable. Pass reactive dependencies as refs when the value can change.
-2. Put table and RPC calls in the module's `api.js`. Import the client and `result` from `src/shared/supabase.js`. For paginated reads, pass `readPages` a query factory with a stable sort order including a unique key.
-3. For changes supported in both local and cloud mode, use `applyChange(updateLocal, writeRemote)`. The local callback returns a new schedule object. The remote callback writes the change and lets `useSchedule` reload the server state. See `rooms/useRooms.js` for a small example.
+2. Put table and RPC calls in the module's `api.ts`. Import the `DatabaseClient` type and `result` from `src/shared/supabase.ts`. For paginated reads, pass `readPages` a query factory with a stable sort order including a unique key.
+3. For changes supported in both local and cloud mode, use `applyChange(updateLocal, writeRemote)`. The local callback returns a new schedule object. The remote callback receives `(client, schedule)`, writes the change and lets `useSchedule` reload the server state. See `rooms/useRooms.js` for a small example.
 4. Add tests under `tests` and run `npm test` and `npm run build`. The Node tests run without Supabase credentials. Database checks in `tests/*.sql` run separately.
 
 ## Adding a dialog

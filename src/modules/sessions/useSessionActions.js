@@ -1,4 +1,4 @@
-import { deleteExamples, deleteSession, deleteSessionsOnDate, writeSessionCopies } from './api.js'
+import { deleteExamples, deleteSession, deleteSessionsOnDate, writeSessionCopies } from './api.ts'
 
 export function useSessionActions({ applyChange, busy, ready, canEdit, showSessionDate, closeModal }) {
   async function saveCopies(copies) {
@@ -6,7 +6,7 @@ export function useSessionActions({ applyChange, busy, ready, canEdit, showSessi
 
     const saved = await applyChange(
       state => ({ ...state, sessions: [...state.sessions, ...copies] }),
-      state => writeSessionCopies(copies, state.roomIds),
+      (client, state) => writeSessionCopies(client, copies, state.roomIds),
     )
     if (!saved) return
     showSessionDate(copies[0].date)
@@ -22,11 +22,11 @@ export function useSessionActions({ applyChange, busy, ready, canEdit, showSessi
   }
 
   function removeDaySessions(date) {
-    return removeMatching(session => session.date === date, () => deleteSessionsOnDate(date))
+    return removeMatching(session => session.date === date, client => deleteSessionsOnDate(client, date))
   }
 
   function removeSession(id) {
-    return removeMatching(session => session.id === id, () => deleteSession(id))
+    return removeMatching(session => session.id === id, client => deleteSession(client, id))
   }
 
   function removeExamples() {

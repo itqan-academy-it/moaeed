@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { addDays, copySessionToDate, dateKey, weekStart } from '../../shared/calendar.js'
-import { replaceWeek } from '../sessions/api.js'
+import { replaceWeek } from '../sessions/api.ts'
 
 export function useWeekCopy({ sessions, firstDay, dates, sourceSessions, applyChange, canEdit, busy, ready, writeError, cloudConfigured, refresh }) {
   const copyDate = ref('')
@@ -25,7 +25,7 @@ export function useWeekCopy({ sessions, firstDay, dates, sourceSessions, applyCh
       sessions: [...state.sessions.filter(session => !replaced.has(session.id)), ...copies.map(session => ({
         ...session, id: crypto.randomUUID(),
       }))],
-    }), () => replaceWeek(dateKey(firstDay.value), target, [...replaced]))
+    }), client => replaceWeek(client, dateKey(firstDay.value), target, [...replaced]))
     if (!saved) {
       if (cloudConfigured) await refresh()
       return

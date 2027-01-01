@@ -1,8 +1,8 @@
-import { changeRoom, createRoom } from './api.js'
+import { changeRoom, createRoom } from './api.ts'
 
 export function useRooms(applyChange, roomFilter) {
   function addRoom(name) {
-    return applyChange(state => ({ ...state, rooms: [...state.rooms, name] }), () => createRoom(name))
+    return applyChange(state => ({ ...state, rooms: [...state.rooms, name] }), client => createRoom(client, name))
   }
 
   async function replaceRoom(previousName, nextName = '') {
@@ -15,7 +15,7 @@ export function useRooms(applyChange, roomFilter) {
           : state.rooms.filter(room => room !== previousName),
         sessions: state.sessions.map(session => session.room === previousName ? { ...session, room: nextName } : session),
       }),
-      state => changeRoom(state.roomIds.get(previousName), nextName),
+      (client, state) => changeRoom(client, state.roomIds.get(previousName), nextName),
     )
     if (saved && followsRoom) roomFilter.value = nextName || null
     return saved
