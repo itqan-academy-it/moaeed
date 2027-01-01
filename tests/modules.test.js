@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ref } from 'vue'
-import { readPages } from '../src/shared/supabase.ts'
-import { useRooms } from '../src/modules/rooms/useRooms.js'
-import { useSessionEditor } from '../src/modules/sessions/useSessionEditor.js'
-import { useWeekCopy } from '../src/modules/schedule/useWeekCopy.js'
-import { addDays, dateKey, timingFromInput } from '../src/shared/calendar.js'
+import { readPages } from '../app/services/supabase.ts'
+import { useRooms } from '../app/features/rooms/composables/useRooms.ts'
+import { useSessionEditor } from '../app/features/sessions/composables/useSessionEditor.ts'
+import { useWeekCopy } from '../app/features/schedule/composables/useWeekCopy.ts'
+import { addDays, dateKey, timingFromInput } from '../shared/utils/calendar.js'
 
 test('Supabase pagination uses inclusive ranges and stops at the first short page', async () => {
   const ranges = []

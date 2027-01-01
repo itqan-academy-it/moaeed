@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ar } from '@nuxt/ui/locale'
-import ScheduleApp from '../src/App.vue'
+import ScheduleWorkspace from './components/ScheduleWorkspace.vue'
 </script>
 
 <template>
   <UApp :locale="ar">
-    <ScheduleApp />
+    <ScheduleWorkspace />
   </UApp>
 </template>

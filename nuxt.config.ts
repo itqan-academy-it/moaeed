@@ -6,7 +6,7 @@ export default defineNuxtConfig({
     colorMode: false,
     fonts: false,
   },
-  css: ['~/assets/css/main.css', '~~/src/style.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/schedule.css'],
   app: {
     head: {
       htmlAttrs: { lang: 'ar', dir: 'rtl' },

@@ -17,4 +17,4 @@ const output = execFileSync(process.execPath, [
 if (!output.includes('export type Database') || !output.includes('get_schedule:')) {
   throw new Error('Unexpected schema. The existing types were left untouched.')
 }
-writeFileSync('src/shared/database.types.ts', output.trimEnd() + '\n')
+writeFileSync('shared/types/database.types.ts', output.trimEnd() + '\n')

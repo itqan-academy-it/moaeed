@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { nextTick, ref } from 'vue'
-import { isEditing, useDialogs } from '../src/modules/schedule/useDialogs.js'
+import { isEditing, useDialogs } from '../app/composables/useDialogs.ts'
 
 function setup() {
   const state = {

@@ -1,4 +1,4 @@
-import { createConnection, connectionKey } from '../../src/shared/supabase.ts'
+import { createConnection, connectionKey } from '../services/supabase.ts'
 
 export default defineNuxtPlugin(({ vueApp }) => {
   const { supabaseUrl, supabasePublishableKey } = useRuntimeConfig().public

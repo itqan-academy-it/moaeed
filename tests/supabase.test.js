@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRenderer, h } from 'vue'
-import { connectionKey, createConnection } from '../src/shared/supabase.ts'
-import { readSchedule } from '../src/modules/schedule/api.ts'
-import { useSchedule } from '../src/modules/schedule/useSchedule.js'
-import { writeSessionProgress } from '../src/modules/sessions/progressApi.ts'
+import { connectionKey, createConnection } from '../app/services/supabase.ts'
+import { readSchedule } from '../app/features/schedule/services/api.ts'
+import { useSchedule } from '../app/features/schedule/composables/useSchedule.ts'
+import { writeSessionProgress } from '../app/features/sessions/services/progressApi.ts'
 
 function publicSchedule() {
   return {

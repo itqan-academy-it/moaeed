@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { copySessionToDate, timingFromInput } from '../src/shared/calendar.js'
-import { formatWhatsAppDay } from '../src/modules/sharing/whatsapp.js'
+import { copySessionToDate, timingFromInput } from '../shared/utils/calendar.js'
+import { formatWhatsAppDay } from '../app/features/sharing/utils/whatsapp.ts'
 
 const day = { key: '2026-12-30' }
 const zone = { label: 'مكة المكرمة', iana_name: 'Asia/Riyadh' }
