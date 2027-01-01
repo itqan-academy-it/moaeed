@@ -4,6 +4,8 @@ import AccountActions from '~/features/auth/components/AccountActions.vue'
 import { longDate } from '#shared/utils/calendar.js'
 import { useWorkspace } from '~/composables/useWorkspace.ts'
 
+defineProps({ management: Boolean })
+
 const { state, calendar } = useWorkspace()
 const { ready, canEdit, cloudConfigured, configurationError, busy, refresh } = state
 const { todayKey, today, dateCalendar } = calendar
@@ -20,8 +22,11 @@ const { todayKey, today, dateCalendar } = calendar
         </div>
       </NuxtLink>
       <nav v-if="ready && canEdit" class="management-nav" aria-label="إدارة الأكاديمية">
-        <NuxtLink to="/dashboard">
-          <LayoutDashboard :size="18" aria-hidden="true" /> لوحة الإدارة
+        <NuxtLink v-if="management" to="/">
+          <CalendarDays :size="18" aria-hidden="true" /> العودة إلى الجدول
+        </NuxtLink>
+        <NuxtLink v-else to="/dashboard/rooms">
+          <LayoutDashboard :size="18" aria-hidden="true" /> {{ cloudConfigured ? 'الإدارة' : 'إدارة الغرف' }}
         </NuxtLink>
       </nav>
       <div class="header-tools">

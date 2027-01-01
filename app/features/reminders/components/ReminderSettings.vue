@@ -3,7 +3,6 @@ import { RefreshCw } from 'lucide-vue-next'
 import { useReminderSettings } from '../composables/useReminderSettings.ts'
 
 const saving = defineModel('saving', { type: Boolean, required: true })
-defineEmits(['close'])
 const {
   loading, savedMinutes, minutes, error, saved, valid, canSave, loadSettings, saveSettings,
 } = useReminderSettings(saving)
@@ -34,8 +33,9 @@ const {
       <p v-else-if="saved" class="share-copy-status" role="status">تم حفظ توقيت التذكير.</p>
       <div class="dialog-actions">
         <AppButton type="submit" :disabled="!canSave">{{ saving ? 'جارٍ الحفظ…' : 'حفظ الإعدادات' }}</AppButton>
-        <AppButton type="button" tone="secondary" :disabled="saving" @click="$emit('close')">
-          {{ minutes === savedMinutes ? 'إغلاق' : 'إلغاء' }}
+        <AppButton v-if="minutes !== savedMinutes" type="button" tone="secondary" :disabled="saving"
+          @click="minutes = savedMinutes">
+          إلغاء التغييرات
         </AppButton>
       </div>
     </form>

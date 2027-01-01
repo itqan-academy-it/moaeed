@@ -3,3 +3,14 @@
 .reminder-settings, .zone-settings { display: grid; gap: 10px; }
 .reminder-settings h3, .zone-settings h3 { color: var(--accent); font-size: 1.1rem; }
 .reminder-settings > .date-secondary, .zone-settings > .date-secondary { font-size: .94rem; }
+
+.settings-switch { max-width: 34rem; }
+.settings-switch button { min-width: 0; min-height: 44px; white-space: normal; }
+.reminder-settings { max-width: 42rem; }
+.reminder-settings form { max-width: 28rem; }
+.zone-form select { min-width: 0; max-width: 100%; }
+@container (max-width: 25rem) {
+  .zone-form label, .zone-form .room-actions { flex-basis: 100%; }
+  .zone-form .button, .reminder-settings .dialog-actions .button { flex: 1; }
+  .settings-switch button { flex-direction: column; gap: 2px; padding-block: 6px; }
+}

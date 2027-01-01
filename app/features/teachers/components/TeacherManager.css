@@ -118,3 +118,19 @@
   .teacher-invite-link { flex: 1 0 100%; justify-content: center; min-height: 44px; }
   .teacher-form { gap: 16px; }
 }
+
+.teacher-directory .teacher-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  align-items: start;
+}
+.teacher-list li { min-width: 0; }
+@container (min-width: 38rem) {
+  .teacher-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teacher-form > :not(.teacher-field-label) { grid-column: 1 / -1; }
+  .teacher-form-actions { max-width: 24rem; }
+}
+@container (max-width: 23rem) {
+  .teacher-directory-toolbar .button { flex: 1 1 100%; }
+  .teacher-list-heading { flex-wrap: wrap; }
+  .teacher-list-name { flex-basis: 8rem; }
+}

@@ -26,7 +26,7 @@ const { zoneUsage, teachersError, teachersLoading, refreshTeachers } = useTeache
         <Globe2 :size="17" aria-hidden="true" /> المناطق الزمنية
       </button>
     </div>
-    <ReminderSettings v-show="settingsSection === 'reminders'" v-model:saving="saving" @close="navigateTo('/dashboard')" />
+    <ReminderSettings v-show="settingsSection === 'reminders'" v-model:saving="saving" />
     <TimeZoneSettings v-show="settingsSection === 'zones'" v-model:saving="saving"
       :time-zones="timeZones" :usage="zoneUsage" :usage-error="teachersError"
       :reload="refresh" :busy="busy || teachersLoading" @reload-usage="refreshTeachers" />

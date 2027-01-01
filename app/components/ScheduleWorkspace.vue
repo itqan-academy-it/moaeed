@@ -10,7 +10,7 @@ import PwaNotice from '~/features/pwa/components/PwaNotice.vue'
 import { useWorkspaceNavigation } from '../composables/useWorkspaceNavigation'
 
 const route = useRoute()
-const workspace = provideWorkspace(() => route.path.toLowerCase().startsWith('/dashboard/'))
+const workspace = provideWorkspace(() => route.meta.layout === 'dashboard')
 useWorkspaceNavigation(workspace)
 
 const { modal } = workspace.dialogs

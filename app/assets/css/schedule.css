@@ -995,7 +995,5 @@ a.brand, a.button, .management-nav a { text-decoration: none; }
 .route-panel { max-width: 1080px; padding: clamp(16px, 3vw, 32px); background: white; border-radius: 16px; }
 .route-panel h1 { margin: 16px 0; font-size: 1.45rem; font-weight: 700; }
 .login-panel { max-width: 440px; }
-.dashboard-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .route-panel a:not(.button) { min-height: 44px; border: 0; text-decoration: none; color: var(--accent); }
-.dashboard-link[aria-current="page"] { background: var(--accent-soft); }
-.route-panel a:hover, .dashboard-links [aria-current="page"] { text-decoration: underline; text-underline-offset: 5px; }
+.route-panel a:hover { text-decoration: underline; text-underline-offset: 5px; }
