@@ -1,5 +1,15 @@
 # Frontend architecture
 
+## Nuxt entry point
+
+The application uses Nuxt 4 with client-side rendering only. `app/app.vue` supplies the Arabic Nuxt UI locale and mounts the existing Vue schedule. `nuxt.config.ts` sets RTL direction, document metadata and the three public build settings from `.env.example`. The existing Supabase client and feature modules remain under `src/` while the migration is in progress.
+
+Use Node 24 and `npm ci` for a clean checkout. The development dependencies also include a local Node 24 runtime for npm scripts. Run `npm run dev` locally, `npm run typecheck` for TypeScript, and `npm test` for the Node tests. Run `npm run build` to generate static files in `.output/public/`. Deploy that directory with a fallback to `index.html` for client-side navigation.
+
+`app/assets/css/main.css` loads local font files, Tailwind's theme and utilities, and Nuxt UI. Tailwind Preflight is omitted to preserve the existing browser defaults used by `src/style.css`.
+
+## Schedule workspace
+
 `src/App.vue` creates the workspace and selects the active dialog. Each feature owns its dialog title, form state and actions. Closing a dialog unmounts its form, so drafts and credentials stay local to that interaction.
 
 `schedule/workspace.js` provides three groups of refs and actions per app instance. Feature containers call `useWorkspace()` to access `state` for data and permissions, `calendar` for dates and filters, and `dialogs` for navigation. Reusable views receive props and emit events.

@@ -1,7 +1,6 @@
 <script setup>
 import { CalendarDays, DoorOpen, RefreshCw, Settings, UsersRound } from 'lucide-vue-next'
 import AccountActions from '../auth/AccountActions.vue'
-import itqanLogo from '../../assets/itqan-logo.png'
 import { longDate } from '../../shared/calendar.js'
 import { useWorkspace } from './workspace.js'
 
@@ -15,7 +14,7 @@ const { openModal } = dialogs
   <header class="site-header">
     <div class="header-inner">
       <div class="brand">
-        <img :src="itqanLogo" class="brand-mark" alt="" width="56" height="56" />
+        <img src="/itqan-logo.png" class="brand-mark" alt="" width="56" height="56" />
         <div class="brand-text">
           <span class="brand-name">أكاديمية إتقان</span>
           <span class="brand-caption">حلقات الرجال</span>
