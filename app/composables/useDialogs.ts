@@ -4,32 +4,30 @@ import type { useSchedule } from '../features/schedule/composables/useSchedule.t
 
 export type ProgressDialog = 'complete' | 'notes' | 'reset-progress'
 export type DialogName = ProgressDialog | 'form' | 'details' | 'delete' | 'repeat' | 'examples'
-  | 'share-day' | 'delete-day' | 'import' | 'copy-week' | 'settings' | 'teachers' | 'rooms' | 'sign-in'
+  | 'share-day' | 'delete-day' | 'import' | 'copy-week'
 
-type DialogState = Pick<ReturnType<typeof useSchedule>, 'canEdit' | 'user' | 'saving' | 'authError' | 'writeError'>
+type DialogState = Pick<ReturnType<typeof useSchedule>, 'canEdit' | 'user' | 'saving' | 'writeError'>
 type Timing = { date?: string, start?: string }
 
-const viewerModals: DialogName[] = ['details', 'sign-in', 'share-day']
+const viewerModals: DialogName[] = ['details', 'share-day']
 
 export function isEditing(kind: DialogName | null) {
   return kind !== null && !viewerModals.includes(kind)
 }
 
-export function useDialogs(modal: Ref<DialogName | null>, state: DialogState, canManageTeachers: Readonly<Ref<boolean>>) {
-  const { canEdit, user, saving, authError, writeError } = state
+export function useDialogs(modal: Ref<DialogName | null>, state: DialogState) {
+  const { canEdit, user, saving, writeError } = state
   const selectedId = ref<string | null>(null)
   const day = ref<CalendarDay | null>(null)
   const slot = ref<Timing | null>(null)
 
   function allowed(kind: DialogName) {
     if (kind === 'share-day') return Boolean(user.value)
-    if (kind === 'teachers' || kind === 'settings') return canManageTeachers.value
     return canEdit.value || viewerModals.includes(kind)
   }
 
   function openModal(kind: DialogName) {
     if (saving.value || !allowed(kind)) return
-    if (kind === 'sign-in') authError.value = ''
     writeError.value = ''
     modal.value = kind
   }
@@ -64,7 +62,7 @@ export function useDialogs(modal: Ref<DialogName | null>, state: DialogState, ca
     if (!saving.value) reset()
   }
 
-  watch([canEdit, user, canManageTeachers], () => {
+  watch([canEdit, user], () => {
     if (modal.value && !allowed(modal.value)) reset()
   })
 

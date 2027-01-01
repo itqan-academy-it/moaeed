@@ -6,7 +6,7 @@ import { useWorkspace } from '~/composables/useWorkspace.ts'
 defineProps({ title: String })
 const { state, dialogs } = useWorkspace()
 const { saving, writeError, ready, loadError } = state
-const { modal, closeModal } = dialogs
+const { closeModal } = dialogs
 const dialog = ref(null)
 
 onMounted(() => dialog.value.showModal())
@@ -25,7 +25,7 @@ onBeforeUnmount(() => {
           <X :size="21" />
         </button>
       </header>
-      <p v-if="modal !== 'sign-in' && (writeError || (!ready && loadError))" class="storage-error form-error"
+      <p v-if="writeError || (!ready && loadError)" class="storage-error form-error"
         role="alert">{{ writeError || loadError }}</p>
       <slot />
     </div>

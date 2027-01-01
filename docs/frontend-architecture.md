@@ -16,7 +16,11 @@ After a schema change, sign in to the Supabase CLI and run `npm run db:types`, t
 
 ## Schedule workspace
 
-`app/components/ScheduleWorkspace.vue` creates the workspace and selects the active dialog. Each feature owns its dialog title, form state and actions. Closing a dialog unmounts its form, so drafts and credentials stay local to that interaction.
+### Client-side routes
+
+`app/components/ScheduleWorkspace.vue` keeps the calendar, session and schedule alive across page changes. The default layout serves the public calendar at `/` and the account form at `/login`. The dashboard layout hosts `/dashboard` and its rooms, teachers and settings pages. Feature modules own the forms and panels. Calendar actions still use dialogs.
+
+`app/middleware/access.global.ts` and the workspace share the redirect rules in `app/features/auth/access.ts`. On direct entry the dashboard waits for session and membership resolution before mounting its page. Local mode allows only the dashboard and rooms. Supabase policies enforce data access. Static hosting must serve the SPA entry point for direct route requests.
 
 `app/composables/useWorkspace.ts` provides three groups of refs and actions per app instance. Feature containers call `useWorkspace()` to access `state` for data and permissions, `calendar` for dates and filters, and `dialogs` for navigation. Reusable views receive props and emit events.
 

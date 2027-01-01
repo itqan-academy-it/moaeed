@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import TeacherManager from './TeacherManager.vue'
 import { useTeachers } from '../composables/useTeachers.ts'
 import { useWorkspace } from '~/composables/useWorkspace.ts'
-import ScheduleDialog from '~/components/shared/ScheduleDialog.vue'
 
 const { timeZones, saving } = useWorkspace().state
 const { teachers, teachersLoading, teachersError, refreshAfterTeacherChange } = useTeachers()
@@ -15,9 +14,10 @@ const title = computed(() => {
 </script>
 
 <template>
-  <ScheduleDialog :title="title" :class="{ 'teacher-directory-dialog': !teacherEditor }">
+  <section>
+    <h1>{{ title }}</h1>
     <TeacherManager v-model:editor="teacherEditor" v-model:saving="saving"
       :teachers="teachers" :time-zones="timeZones"
       :loading="teachersLoading" :load-error="teachersError" :reload="refreshAfterTeacherChange" />
-  </ScheduleDialog>
+  </section>
 </template>

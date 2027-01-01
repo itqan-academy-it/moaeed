@@ -6,11 +6,10 @@ import { isEditing, useDialogs } from '../app/composables/useDialogs.ts'
 function setup() {
   const state = {
     user: ref(null), canEdit: ref(false), saving: ref(false),
-    authError: ref(''), writeError: ref(''),
+    writeError: ref(''),
   }
-  const canManageTeachers = ref(false)
-  const dialogs = useDialogs(ref(null), state, canManageTeachers)
-  return { state, canManageTeachers, dialogs }
+  const dialogs = useDialogs(ref(null), state)
+  return { state, dialogs }
 }
 
 test('guests can view session details without opening editor or sharing workflows', () => {
@@ -53,7 +52,7 @@ test('losing edit access clears the selected session even during a save', async 
   assert.equal(dialogs.selectedId.value, null)
 })
 
-test('sharing closes on sign-out and local editors cannot open cloud settings', async () => {
+test('sharing closes on sign-out', async () => {
   const { state, dialogs } = setup()
   state.user.value = { id: 'viewer' }
   dialogs.openDay('share-day', { key: '2027-01-01' })
@@ -63,7 +62,4 @@ test('sharing closes on sign-out and local editors cannot open cloud settings', 
   await nextTick()
   assert.equal(dialogs.modal.value, null)
   assert.equal(dialogs.day.value, null)
-  state.canEdit.value = true
-  dialogs.openModal('settings')
-  assert.equal(dialogs.modal.value, null)
 })

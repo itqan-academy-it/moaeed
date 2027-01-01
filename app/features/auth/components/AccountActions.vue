@@ -2,9 +2,9 @@
 import { UserRound } from 'lucide-vue-next'
 import { useWorkspace } from '~/composables/useWorkspace.ts'
 
-const { state, dialogs } = useWorkspace()
+const route = useRoute()
+const { state } = useWorkspace()
 const { user, ready, canEdit, saving, authBusy, signOut } = state
-const { openModal } = dialogs
 </script>
 
 <template>
@@ -14,8 +14,8 @@ const { openModal } = dialogs
       @click="signOut">
       <UserRound :size="17" /> تسجيل الخروج
     </button>
-    <button v-else type="button" class="button account-button" @click="openModal('sign-in')">
+    <NuxtLink v-else-if="route.path !== '/login'" to="/login" class="button account-button">
       <UserRound :size="17" /> تسجيل الدخول
-    </button>
+    </NuxtLink>
   </div>
 </template>

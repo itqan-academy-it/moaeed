@@ -7,11 +7,11 @@ import { useDialogs, isEditing, type DialogName } from './useDialogs.ts'
 
 const workspaceKey = Symbol('schedule workspace')
 
-export function provideWorkspace() {
+export function provideWorkspace(isManaging: () => boolean) {
   const today = ref(new Date())
   const firstDay = ref(weekStart(today.value))
   const modal = ref<DialogName | null>(null)
-  const state = useSchedule(firstDay.value, () => isEditing(modal.value))
+  const state = useSchedule(firstDay.value, () => isManaging() || isEditing(modal.value))
   const { schedule, cloudConfigured, canEdit } = state
   const sessions = computed(() => schedule.value.sessions)
   const timeZones = computed(() => schedule.value.timeZones ?? [])
@@ -20,7 +20,7 @@ export function provideWorkspace() {
   const canManageTeachers = computed(() => cloudConfigured && canEdit.value)
 
   const calendar = useCalendar({ sessions, firstDay, today, roomOptions })
-  const dialogs = useDialogs(modal, state, canManageTeachers)
+  const dialogs = useDialogs(modal, state)
   const workspace = {
     state: { ...state, sessions, timeZones, browserZoneLabel, roomOptions, canManageTeachers },
     calendar: { ...calendar, firstDay, today },
