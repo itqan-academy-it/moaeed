@@ -1,7 +1,9 @@
 import { computed, ref, watch } from 'vue'
+import { useWorkspace } from '../schedule/workspace.js'
 import { readTeachers } from './api.js'
 
-export function useTeachers({ sessions, user, canManageTeachers, active, refresh }) {
+export function useTeachers(active = ref(true)) {
+  const { sessions, user, canManageTeachers, refresh } = useWorkspace().state
   const teachers = ref([])
   const teachersLoading = ref(false)
   const teachersError = ref('')
@@ -24,7 +26,7 @@ export function useTeachers({ sessions, user, canManageTeachers, active, refresh
       teachersError.value = ''
     }
     if (allowed && visible) refreshTeachers()
-  })
+  }, { immediate: true })
 
   async function refreshTeachers() {
     if (!canManageTeachers.value) return

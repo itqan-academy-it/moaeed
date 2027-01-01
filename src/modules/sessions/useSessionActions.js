@@ -13,21 +13,25 @@ export function useSessionActions({ applyChange, busy, ready, canEdit, showSessi
     closeModal()
   }
 
-  async function removeDaySessions(date) {
+  async function removeMatching(matches, writeRemote) {
     const saved = await applyChange(
-      state => ({ ...state, sessions: state.sessions.filter(session => session.date !== date) }),
-      () => deleteSessionsOnDate(date),
+      state => ({ ...state, sessions: state.sessions.filter(session => !matches(session)) }),
+      writeRemote,
     )
     if (saved) closeModal()
   }
 
-  async function removeSessions(id, examples) {
-    const saved = await applyChange(
-      state => ({ ...state, sessions: state.sessions.filter(session => examples ? !session.demo : session.id !== id) }),
-      () => examples ? deleteExamples() : deleteSession(id),
-    )
-    if (saved) closeModal()
+  function removeDaySessions(date) {
+    return removeMatching(session => session.date === date, () => deleteSessionsOnDate(date))
   }
 
-  return { saveCopies, removeDaySessions, removeSessions }
+  function removeSession(id) {
+    return removeMatching(session => session.id === id, () => deleteSession(id))
+  }
+
+  function removeExamples() {
+    return removeMatching(session => session.demo, deleteExamples)
+  }
+
+  return { saveCopies, removeDaySessions, removeSession, removeExamples }
 }

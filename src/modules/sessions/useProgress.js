@@ -4,7 +4,6 @@ import { writeSessionProgress } from './progressApi.js'
 export function useProgress({ selected, busy, ready, canEdit, applyChange, modal, openModal, closeModal }) {
   const progressNotes = ref('')
   const progressNotice = ref('')
-  const notesField = ref(null)
 
   function openProgress(kind) {
     progressNotes.value = selected.value.notes ?? ''
@@ -33,5 +32,5 @@ export function useProgress({ selected, busy, ready, canEdit, applyChange, modal
     await openModal('details')
   }
 
-  return { progressNotes, progressNotice, notesField, openProgress, saveProgress }
+  return { progressNotes, progressNotice, openProgress, saveProgress }
 }

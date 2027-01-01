@@ -1,6 +1,8 @@
 # Frontend architecture
 
-`src/App.vue` creates one schedule per app instance. It connects the views, manages dialog navigation and passes reactive state to each feature. A component can emit a user action such as `select` or `save` without knowing which dialog opens next.
+`src/App.vue` creates the workspace and selects the active dialog. Each feature owns its dialog title, form state and actions. Closing a dialog unmounts its form, so drafts and credentials stay local to that interaction.
+
+`schedule/workspace.js` provides three groups of refs and actions per app instance. Feature containers call `useWorkspace()` to access `state` for data and permissions, `calendar` for dates and filters, and `dialogs` for navigation. Reusable views receive props and emit events.
 
 ## Where to work
 
@@ -13,6 +15,7 @@
 | `teachers` | Directory loading, teacher management and Telegram invitations |
 | `time-zones` | Time zone editing and deletion checks |
 | `reminders` | Teacher reminder settings |
+| `settings` | Switching between reminders and time zone settings |
 | `sharing` | WhatsApp message formatting and copying |
 
 ## Adding a feature
@@ -21,6 +24,10 @@
 2. Put table and RPC calls in the module's `api.js`. Import the client and `result` from `src/shared/supabase.js`. For paginated reads, pass `readPages` a query factory with a stable sort order including a unique key.
 3. For changes supported in both local and cloud mode, use `applyChange(updateLocal, writeRemote)`. The local callback returns a new schedule object. The remote callback writes the change and lets `useSchedule` reload the server state. See `rooms/useRooms.js` for a small example.
 4. Add tests under `tests` and run `npm test` and `npm run build`. The Node tests run without Supabase credentials. Database checks in `tests/*.sql` run separately.
+
+## Adding a dialog
+
+Use `schedule/ScheduleDialog.vue` for the native dialog, title, close controls and write errors. Register the feature component in `App.vue`. For a step inside an existing session workflow, extend `sessions/SessionDialog.vue` and the session view list in `App.vue`. Review permissions and the background refresh rule in `schedule/useDialogs.js`.
 
 ## Behavior to preserve
 
