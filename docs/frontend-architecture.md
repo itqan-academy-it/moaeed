@@ -65,3 +65,11 @@ Use `app/components/shared/ScheduleDialog.vue` for the shared Nuxt UI modal, tit
 - Membership controls access to session progress. Keep notes and completion state out of repeated sessions and week copies.
 - Keep `shared/utils/calendar.js` independent of Vue and browser-only imports. The Telegram reminder function also uses it.
 - When both Supabase settings are empty, the app uses browser storage. A partially configured client must surface a configuration error so users do not accidentally edit a local copy.
+
+## Installing and updating the PWA
+
+Run `npm run build` to generate the client app and then create `sw.js` from its static files. Deploy the complete output at the origin root over HTTPS. Serve `sw.js` with revalidation enabled, and serve the manifest and worker directly before applying the SPA fallback. Use `npm run preview` on localhost to check installation. Development mode skips worker registration.
+
+The worker precaches the public HTML shell, icons, manifest and selected Nuxt assets. It never adds API responses to the cache. Local schedules still use browser storage. Shared schedules require connectivity and refresh on reconnection when the workspace is idle. Keep the navigation paths in `scripts/service-worker.js` aligned with new pages.
+
+The calendar shows an install button when the browser offers installation. On iOS use Share → Add to Home Screen. The calendar offers waiting updates outside dialogs and disables activation during saves. Accepting an update reloads the current tab. Other tabs keep running until reloaded.

@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "أكاديمية إتقان | جدول حلقات القرآن",
+  "short_name": "إتقان",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#153a30",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/itqan-logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/itqan-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

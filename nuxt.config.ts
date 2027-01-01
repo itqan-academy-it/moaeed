@@ -15,7 +15,11 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: '#153a30' },
         { name: 'description', content: 'الجدول الأسبوعي لحلقات القرآن الكريم للرجال في أكاديمية إتقان' },
       ],
-      link: [{ rel: 'icon', type: 'image/png', sizes: '192x192', href: '/itqan-logo.png' }],
+      link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'apple-touch-icon', href: '/itqan-logo.png' },
+        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/itqan-logo.png' },
+      ],
     },
   },
   runtimeConfig: {

@@ -102,6 +102,7 @@ export function useSchedule(firstDay: Date, isEditing: () => boolean) {
     if (!client) return
     refreshTimer = window.setInterval(refreshWhenIdle, refreshIntervalMs)
     window.addEventListener('focus', refreshWhenIdle)
+    window.addEventListener('online', refreshWhenIdle)
   })
 
   onUnmounted(() => {
@@ -109,6 +110,7 @@ export function useSchedule(firstDay: Date, isEditing: () => boolean) {
     clearTimeout(loadTimer)
     window.clearInterval(refreshTimer)
     window.removeEventListener('focus', refreshWhenIdle)
+    window.removeEventListener('online', refreshWhenIdle)
   })
 
   const applyChange: ApplyChange = async (updateLocal, writeRemote) => {

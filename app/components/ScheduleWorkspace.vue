@@ -6,6 +6,7 @@ import ImportDialog from '../features/schedule/components/ImportDialog.vue'
 import SessionDialog from '../features/sessions/components/SessionDialog.vue'
 import ClearSessionsDialog from '../features/sessions/components/ClearSessionsDialog.vue'
 import ShareDayDialog from '../features/sharing/components/ShareDayDialog.vue'
+import PwaNotice from '~/features/pwa/components/PwaNotice.vue'
 import { accessRedirect } from '~/features/auth/access'
 
 const router = useRouter()
@@ -40,6 +41,7 @@ const sessionViews: DialogName[] = ['details', 'form', 'repeat', 'complete', 'no
 </script>
 
 <template>
+  <PwaNotice />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
