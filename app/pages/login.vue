@@ -6,7 +6,7 @@ const access = useAccess()
 
 <template>
   <main class="workspace route-panel login-panel">
-    <NuxtLink to="/">العودة إلى الجدول</NuxtLink>
+    <UButton to="/" variant="ghost" label="العودة إلى الجدول" />
     <SignInForm v-if="access === 'guest'" />
     <p v-else role="status">جارٍ التحميل…</p>
   </main>

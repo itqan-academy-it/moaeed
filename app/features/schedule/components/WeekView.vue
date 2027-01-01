@@ -55,14 +55,14 @@ function blockStyle(block) {
   <div
     v-if="isNarrow && ((canEdit && daySessionCounts.get(activeDate.key)) || canShareDay(activeDate))"
     class="day-actions">
-    <button v-if="canEdit" type="button" class="button danger" :disabled="busy"
+    <AppButton v-if="canEdit" type="button" tone="danger" :disabled="busy"
       :aria-label="`حذف حلقات ${activeDate.label}`" @click="$emit('delete', activeDate)">
       <Trash2 :size="15" /> حذف حلقات هذا اليوم
-    </button>
-    <button v-if="canShareDay(activeDate)" type="button" class="button secondary share-day-button"
+    </AppButton>
+    <AppButton v-if="canShareDay(activeDate)" type="button" tone="secondary" class="share-day-button"
       @click="$emit('share', activeDate)">
       <MessageCircle :size="16" /> رسالة واتساب
-    </button>
+    </AppButton>
   </div>
   <div v-if="isNarrow && !canEdit && !calendarDays[0].entries.length" class="empty-state">
     <BookOpen :size="29" aria-hidden="true" />

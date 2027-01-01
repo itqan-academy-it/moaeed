@@ -65,15 +65,15 @@ async function openEditor(teacher = null) {
     pending: Boolean(teacher && hasPendingInvite(teacher)),
   }
   await nextTick()
-  nameField.value?.focus()
+  nameField.value?.inputRef?.focus()
 }
 
 async function showDirectory(id) {
   editor.value = null
   error.value = ''
   await nextTick()
-  const target = editButtons.value.find(button => button.dataset.id === id) ?? addButton.value
-  target?.focus()
+  const target = editButtons.value.find(button => button.$el.dataset.id === id) ?? addButton.value
+  target?.$el.focus()
 }
 
 function resetDirectoryActions() {
@@ -94,14 +94,14 @@ async function submitTeacher() {
   const nextName = name.trim()
   if (!nextName) {
     nameError.value = 'أدخل اسم المعلّم.'
-    nameField.value?.focus()
+    nameField.value?.inputRef?.focus()
     return
   }
   if (!zoneLabels.value.has(timeZone)) return
   const saved = await persistTeacher({ id, name: nextName, timeZone, alertsEnabled })
   if (!saved) {
     await nextTick()
-    if (nameError.value) nameField.value?.focus()
+    if (nameError.value) nameField.value?.inputRef?.focus()
     return
   }
   if (invite.value?.teacherId !== id) invite.value = null
@@ -128,7 +128,7 @@ async function copyInvite() {
   <form v-if="editor" class="teacher-form" novalidate @submit.prevent="submitTeacher" @input="error = ''">
     <div class="teacher-field-label">
       <label for="teacher-name">اسم المعلّم</label>
-      <input id="teacher-name" ref="nameField" v-model="editor.name" maxlength="100" required :disabled="busy"
+      <UInput class="w-full" id="teacher-name" ref="nameField" v-model="editor.name" maxlength="100" required :disabled="busy"
         placeholder="مثال: أحمد محمود" autocomplete="off" @input="nameError = ''"
         :aria-invalid="!!nameError" :aria-describedby="nameError ? 'teacher-name-error' : undefined" />
       <span v-if="nameError" id="teacher-name-error" class="form-error" role="alert">{{ nameError }}</span>
@@ -154,23 +154,23 @@ async function copyInvite() {
     </label>
     <p v-if="error || loadError" class="form-error" role="alert">{{ error || loadError }}</p>
     <div class="teacher-form-actions">
-      <button type="submit" class="button primary" :disabled="busy || !zoneLabels.has(editor.timeZone)">
+      <AppButton type="submit" :disabled="busy || !zoneLabels.has(editor.timeZone)">
         <Check v-if="editor.id" :size="18" aria-hidden="true" />
         <Plus v-else :size="18" aria-hidden="true" />
         {{ saving ? 'جارٍ الحفظ…' : editor.id ? 'حفظ التعديلات' : 'إضافة المعلّم' }}
-      </button>
-      <button type="button" class="button secondary" :disabled="busy" @click="showDirectory(editor.id)">إلغاء</button>
+      </AppButton>
+      <AppButton type="button" tone="secondary" :disabled="busy" @click="showDirectory(editor.id)">إلغاء</AppButton>
     </div>
   </form>
 
   <div v-else class="teacher-directory">
     <div class="teacher-directory-toolbar">
-      <button ref="addButton" type="button" class="button primary" :disabled="busy" @click="openEditor()">
+      <AppButton ref="addButton" type="button" :disabled="busy" @click="openEditor()">
         <Plus :size="18" aria-hidden="true" /> إضافة معلّم
-      </button>
-      <button type="button" class="button secondary" :disabled="busy" @click="resetDirectoryActions(); reload(true)">
+      </AppButton>
+      <AppButton type="button" tone="secondary" :disabled="busy" @click="resetDirectoryActions(); reload(true)">
         <RefreshCw :size="16" aria-hidden="true" /> تحديث القائمة
-      </button>
+      </AppButton>
     </div>
     <div v-if="teachers.length > 3 || search" class="staff-search" role="search" aria-label="البحث عن معلّم">
       <Search :size="18" class="staff-search-icon" aria-hidden="true" />
@@ -188,8 +188,8 @@ async function copyInvite() {
       </label>
       <p class="teacher-hint">أرسل الرابط للمعلّم ليضغط على «بدء» في تيليجرام. تنتهي صلاحيته في {{ inviteDate.format(new Date(currentInvite.expiresAt)) }} بتوقيت المتصفح.</p>
       <div class="room-actions">
-        <button type="button" class="button primary" @click="copyInvite"><Copy :size="16" /> نسخ الرابط</button>
-        <button type="button" class="button secondary" @click="invite = null">إخفاء</button>
+        <AppButton type="button" @click="copyInvite"><Copy :size="16" /> نسخ الرابط</AppButton>
+        <AppButton type="button" tone="secondary" @click="invite = null">إخفاء</AppButton>
       </div>
     </section>
     <p v-if="notice" class="teacher-notice" role="status"><Check :size="17" aria-hidden="true" /> {{ notice }}</p>
@@ -211,10 +211,10 @@ async function copyInvite() {
           </template>
           <strong v-else>{{ teacher.telegram_linked_at ? 'فصل حساب تيليجرام عن' : 'إلغاء دعوة تيليجرام لـ' }} «{{ teacher.name }}»؟</strong>
           <div class="room-actions">
-            <button type="button" class="button danger" :disabled="busy" @click="applyConfirmation(teacher)">
+            <AppButton type="button" tone="danger" :disabled="busy" @click="applyConfirmation(teacher)">
               {{ confirmation.mode === 'delete' ? 'تأكيد الحذف' : 'تأكيد' }}
-            </button>
-            <button type="button" class="button secondary" :disabled="busy" @click="confirmation = null">إلغاء</button>
+            </AppButton>
+            <AppButton type="button" tone="secondary" :disabled="busy" @click="confirmation = null">إلغاء</AppButton>
           </div>
         </div>
         <div v-else class="teacher-list-row">
@@ -224,10 +224,10 @@ async function copyInvite() {
               <strong>{{ teacher.name }}</strong>
               <span class="teacher-hint"><Globe2 :size="14" aria-hidden="true" /> {{ zoneLabels.get(teacher.time_zone) ?? teacher.time_zone }}</span>
             </div>
-            <button ref="editButtons" :data-id="teacher.id" type="button" class="button secondary teacher-edit"
+            <AppButton ref="editButtons" :data-id="teacher.id" type="button" tone="secondary" class="teacher-edit"
               :disabled="busy" :aria-label="`تعديل ${teacher.name}`" @click="openEditor(teacher)">
               <Pencil :size="15" aria-hidden="true" /> تعديل
-            </button>
+            </AppButton>
             <button type="button" class="icon-button teacher-more" :aria-label="`خيارات إضافية للمعلّم ${teacher.name}`"
               :aria-expanded="moreId === teacher.id" :disabled="busy" @click="moreId = moreId === teacher.id ? null : teacher.id">
               <Ellipsis :size="20" aria-hidden="true" />
@@ -250,13 +250,13 @@ async function copyInvite() {
             </button>
           </div>
           <div v-if="moreId === teacher.id" class="room-actions teacher-extra">
-            <button v-if="teacher.telegram_linked_at || hasPendingInvite(teacher)" type="button" class="button secondary"
+            <AppButton v-if="teacher.telegram_linked_at || hasPendingInvite(teacher)" type="button" tone="secondary"
               :disabled="busy" @click="confirmChange(teacher, 'unlink')">
               <Unplug :size="15" /> {{ teacher.telegram_linked_at ? 'فصل تيليجرام' : 'إلغاء الدعوة' }}
-            </button>
-            <button type="button" class="button danger" :disabled="busy" @click="confirmChange(teacher, 'delete')">
+            </AppButton>
+            <AppButton type="button" tone="danger" :disabled="busy" @click="confirmChange(teacher, 'delete')">
               <Trash2 :size="15" /> حذف المعلّم
-            </button>
+            </AppButton>
           </div>
         </div>
       </li>

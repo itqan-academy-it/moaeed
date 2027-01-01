@@ -1,33 +1,26 @@
-<script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+<script setup lang="ts">
 import { X } from 'lucide-vue-next'
 import { useWorkspace } from '~/composables/useWorkspace.ts'
 
-defineProps({ title: String })
+defineProps<{ title: string }>()
 const { state, dialogs } = useWorkspace()
 const { saving, writeError, ready, loadError } = state
 const { closeModal } = dialogs
-const dialog = ref(null)
-
-onMounted(() => dialog.value.showModal())
-onBeforeUnmount(() => {
-  if (dialog.value.open) dialog.value.close()
-})
 </script>
 
 <template>
-  <dialog ref="dialog" class="session-dialog" aria-labelledby="dialog-title"
-    @click.self="closeModal" @cancel.prevent="closeModal" @close="dialog && closeModal()">
-    <div class="dialog-content">
-      <header class="dialog-header">
-        <h2 id="dialog-title">{{ title }}</h2>
-        <button type="button" class="icon-button" aria-label="إغلاق" :disabled="saving" @click="closeModal">
-          <X :size="21" />
-        </button>
-      </header>
+  <UModal :open="true" :title="title" :dismissible="!saving" :transition="false"
+    :ui="{ overlay: 'schedule-overlay', content: 'session-dialog', header: 'dialog-header', body: 'dialog-content' }"
+    @update:open="!$event && closeModal()">
+    <template #close>
+      <UButton variant="ghost" color="neutral" class="icon-button" aria-label="إغلاق" :disabled="saving">
+        <X :size="21" aria-hidden="true" />
+      </UButton>
+    </template>
+    <template #body>
       <p v-if="writeError || (!ready && loadError)" class="storage-error form-error"
         role="alert">{{ writeError || loadError }}</p>
       <slot />
-    </div>
-  </dialog>
+    </template>
+  </UModal>
 </template>

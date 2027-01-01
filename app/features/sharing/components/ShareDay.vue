@@ -64,9 +64,9 @@ async function copyWhatsAppMessage() {
     <textarea ref="messageField" class="share-message" aria-label="نص رسالة واتساب" :value="whatsAppMessage"
       rows="14" readonly></textarea>
     <div v-if="user" class="dialog-actions">
-      <button type="button" class="button primary" @click="copyWhatsAppMessage">
+      <AppButton type="button" @click="copyWhatsAppMessage">
         <Copy :size="17" /> نسخ الرسالة
-      </button>
+      </AppButton>
     </div>
     <p v-if="user && copyStatus" class="share-copy-status" role="status">{{ copyStatus }}</p>
   </template>

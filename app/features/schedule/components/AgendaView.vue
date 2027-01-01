@@ -24,21 +24,21 @@ defineEmits(['select', 'share', 'delete', 'create'])
     <div v-if="!agendaDays.length" class="empty-state">
       <BookOpen :size="29" aria-hidden="true" />
       <p>لا توجد حلقات في هذا الأسبوع.</p>
-      <button v-if="canEdit" type="button" class="button secondary" @click="$emit('create')">
+      <AppButton v-if="canEdit" type="button" tone="secondary" @click="$emit('create')">
         <Plus :size="17" /> إضافة حلقة
-      </button>
+      </AppButton>
     </div>
     <section v-for="day in agendaDays" :key="day.key" class="agenda-day">
       <div class="agenda-day-heading">
         <h3>{{ day.label }}</h3>
         <div v-if="canEdit || canShareDay(day)" class="agenda-day-actions">
-          <button v-if="canEdit" type="button" class="button danger" :disabled="busy"
+          <AppButton v-if="canEdit" type="button" tone="danger" :disabled="busy"
             :aria-label="`حذف حلقات ${day.label}`" @click="$emit('delete', day)">
             <Trash2 :size="15" /> حذف حلقات هذا اليوم
-          </button>
-          <button v-if="canShareDay(day)" type="button" class="button secondary share-day-button" @click="$emit('share', day)">
+          </AppButton>
+          <AppButton v-if="canShareDay(day)" type="button" tone="secondary" class="share-day-button" @click="$emit('share', day)">
             <MessageCircle :size="16" /> رسالة واتساب
-          </button>
+          </AppButton>
         </div>
       </div>
       <div v-for="session in day.entries" :key="session.id" class="agenda-row"

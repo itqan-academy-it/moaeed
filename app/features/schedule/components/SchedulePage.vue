@@ -43,7 +43,7 @@ function openShareDay(day) {
         <p class="form-error" role="alert">{{ loadError }}</p>
         <p v-if="authError" class="form-error" role="alert">{{ authError }}</p>
         <div class="dialog-actions">
-          <button type="button" class="button primary" :disabled="busy" @click="refresh">إعادة المحاولة</button>
+          <AppButton type="button" :disabled="busy" @click="refresh">إعادة المحاولة</AppButton>
         </div>
       </template>
     </section>
@@ -58,11 +58,11 @@ function openShareDay(day) {
         <h1>جدول حلقات القرآن</h1>
         <p aria-live="polite">{{ summary }} · المواعيد بتوقيت المتصفح ({{ browserZoneLabel }})</p>
         <div v-if="canEdit" class="heading-actions">
-          <button class="button primary" type="button" :disabled="busy" @click="openForm()">
+          <AppButton type="button" :disabled="busy" @click="openForm()">
             <Plus :size="20" /> إضافة حلقة
-          </button>
-          <button v-if="canImport" type="button" class="button secondary" :disabled="busy"
-            @click="openModal('import')">استيراد الجدول المحلي</button>
+          </AppButton>
+          <AppButton v-if="canImport" type="button" tone="secondary" :disabled="busy"
+            @click="openModal('import')">استيراد الجدول المحلي</AppButton>
         </div>
       </div>
     </div>
@@ -80,8 +80,8 @@ function openShareDay(day) {
       <div v-if="hasFilters && !visibleSessions.length && (staffQuery || view !== 'week' || !canEdit)" class="empty-state">
         <BookOpen :size="29" aria-hidden="true" />
         <p>لا توجد حلقات مطابقة في هذا الأسبوع.</p>
-        <button v-if="staffQuery" type="button" class="button secondary" @click="toolbar.clearStaffSearch()">مسح البحث</button>
-        <button v-else type="button" class="button secondary" @click="roomFilter = null">عرض كل الغرف</button>
+        <AppButton v-if="staffQuery" type="button" tone="secondary" @click="toolbar.clearStaffSearch()">مسح البحث</AppButton>
+        <AppButton v-else type="button" tone="secondary" @click="roomFilter = null">عرض كل الغرف</AppButton>
       </div>
       <WeekView v-else-if="view === 'week'" :days="days" :calendar-days="calendarDays" :hours="hours"
         :active-date="activeDate" :day-session-counts="daySessionCounts" :is-narrow="isNarrow" :busy="busy"

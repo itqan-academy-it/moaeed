@@ -37,8 +37,8 @@ onMounted(() => {
       </p>
     </div>
     <div class="dialog-actions">
-      <button type="button" class="button danger" :disabled="busy || !ready" @click="$emit('save')">تأكيد إعادة الضبط</button>
-      <button type="button" class="button secondary" :disabled="saving" @click="$emit('cancel')">إلغاء</button>
+      <AppButton type="button" tone="danger" :disabled="busy || !ready" @click="$emit('save')">تأكيد إعادة الضبط</AppButton>
+      <AppButton type="button" tone="secondary" :disabled="saving" @click="$emit('cancel')">إلغاء</AppButton>
     </div>
   </template>
   <form v-else class="progress-form" @submit.prevent="$emit('save')">
@@ -50,12 +50,12 @@ onMounted(() => {
       سيؤدي الحفظ إلى مسح الملاحظات السابقة.
     </p>
     <div class="dialog-actions">
-      <button type="submit" class="button primary"
+      <AppButton type="submit"
         :disabled="busy || !ready || (modal === 'notes' && progressNotes.trim() === (selected.notes || ''))">
         <CircleCheck v-if="modal === 'complete'" :size="17" />
         {{ saving ? 'جارٍ الحفظ…' : modal === 'complete' ? 'تأكيد الإتمام' : 'حفظ الملاحظات' }}
-      </button>
-      <button type="button" class="button secondary" :disabled="saving" @click="$emit('cancel')">إلغاء</button>
+      </AppButton>
+      <AppButton type="button" tone="secondary" :disabled="saving" @click="$emit('cancel')">إلغاء</AppButton>
     </div>
   </form>
 </template>

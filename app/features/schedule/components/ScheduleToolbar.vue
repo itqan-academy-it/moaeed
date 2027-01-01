@@ -55,12 +55,12 @@ defineExpose({ clearStaffSearch })
           <span>الأسبوع التالي</span> <ChevronLeft :size="18" aria-hidden="true" />
         </button>
       </div>
-      <button v-if="signedIn" type="button" class="button primary"
+      <AppButton v-if="signedIn" type="button"
         :disabled="!canCopy"
         :title="canEdit ? 'نسخ حلقات الأسبوع إلى أسبوع آخر' : 'يتطلب نسخ الحلقات صلاحية التعديل'"
         @click="$emit('copy')">
         <Copy :size="17" aria-hidden="true" /> نسخ حلقات الأسبوع
-      </button>
+      </AppButton>
     </div>
     <div class="toolbar-controls">
       <div class="staff-search" role="search" aria-label="البحث في حلقات الأسبوع">

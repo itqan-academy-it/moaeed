@@ -16,12 +16,14 @@ async function logIn() {
   <section>
     <h1>تسجيل الدخول</h1>
     <form class="account-form" @submit.prevent="logIn">
-      <label>البريد الإلكتروني<input v-model="email" type="email" dir="ltr" autocomplete="username"
-          required /></label>
-      <label>كلمة المرور<input v-model="password" type="password" dir="ltr" autocomplete="current-password"
-          required /></label>
+      <UFormField label="البريد الإلكتروني" name="email" required>
+        <UInput v-model="email" type="email" dir="ltr" autocomplete="username" class="w-full" required />
+      </UFormField>
+      <UFormField label="كلمة المرور" name="password" required>
+        <UInput v-model="password" type="password" dir="ltr" autocomplete="current-password" class="w-full" required />
+      </UFormField>
       <p v-if="authError" class="form-error" role="alert">{{ authError }}</p>
-      <button type="submit" class="button primary" :disabled="authBusy">{{ authBusy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول' }}</button>
+      <AppButton type="submit" :disabled="authBusy">{{ authBusy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول' }}</AppButton>
     </form>
   </section>
 </template>

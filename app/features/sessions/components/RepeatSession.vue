@@ -60,13 +60,13 @@ function repeatSessions(requestedCopies) {
   <p class="confirm-copy">{{ selected.title }}</p>
   <template v-if="roomUrl(selected.link)">
     <div class="repeat-options">
-      <button v-for="option in repeatOptions" :key="option.key" type="button" class="button secondary"
+      <AppButton v-for="option in repeatOptions" :key="option.key" type="button" tone="secondary"
         :disabled="busy || !ready || option.exists || !option.copy" @click="repeatSessions([option.copy])">
         <span>{{ option.label }}</span>
         <time :datetime="option.key">{{ longDate(option.date, dateCalendar) }}</time>
         <span v-if="option.exists" class="date-secondary">مكرّرة بالفعل</span>
         <span v-else-if="!option.copy" class="date-secondary">التوقيت غير متاح بسبب تغيير الساعة</span>
-      </button>
+      </AppButton>
     </div>
     <section class="repeat-week" aria-labelledby="repeat-week-title">
       <h3 id="repeat-week-title">اختيار أيام التكرار</h3>
@@ -77,10 +77,10 @@ function repeatSessions(requestedCopies) {
           <button type="button" :aria-pressed="repeatWeekOffset === 7" :disabled="busy"
             @click="chooseRepeatWeek(7)">الأسبوع الذي يليه</button>
         </div>
-        <button type="button" class="button secondary" :disabled="busy || !availableRepeatDays.length"
+        <AppButton type="button" tone="secondary" :disabled="busy || !availableRepeatDays.length"
           @click="toggleAllRepeatDays">
           {{ allRepeatDaysSelected ? 'إلغاء تحديد الكل' : 'تحديد كل الأيام' }}
-        </button>
+        </AppButton>
       </div>
       <p class="date-secondary" aria-live="polite">{{ weekLabel(repeatWeekStart, addDays(repeatWeekStart, 6),
         dateCalendar) }}</p>
@@ -93,18 +93,18 @@ function repeatSessions(requestedCopies) {
             :aria-label="`${longDate(day.date, dateCalendar)}${day.exists ? '، الحلقة مجدولة' : ''}`" />
         </label>
       </div>
-      <button type="button" class="button primary" :disabled="busy || !ready || !selectedCopies.length"
+      <AppButton type="button" :disabled="busy || !ready || !selectedCopies.length"
         @click="repeatSessions(selectedCopies)">
         <Repeat2 :size="16" /> تكرار في الأيام المحددة
-      </button>
+      </AppButton>
     </section>
   </template>
   <template v-else>
     <p class="form-error">أضف رابط الغرفة قبل تكرار الحلقة.</p>
     <div class="dialog-actions">
-      <button type="button" class="button secondary" @click="$emit('edit', selected)">
+      <AppButton type="button" tone="secondary" @click="$emit('edit', selected)">
         <Pencil :size="16" /> تعديل الحلقة
-      </button>
+      </AppButton>
     </div>
   </template>
 </template>

@@ -40,18 +40,18 @@ const {
       <p class="date-secondary">{{ region ? 'يتغيّر الفرق تلقائيًا حسب توقيت المنطقة في تاريخ الحلقة.' : 'اختر منطقة من القائمة إذا كان التوقيت يتغيّر صيفًا.' }}</p>
       <p v-if="editing && usage.has(editing.id)" class="date-secondary">تُطبّق التعديلات على تنبيهات المعلّمين المرتبطين بهذا التوقيت، وتبقى مواعيد الحلقات كما هي.</p>
       <div class="room-actions">
-        <button type="submit" class="button primary" :disabled="busy || !name.trim() || Boolean(removingId)">
+        <AppButton type="submit" :disabled="busy || !name.trim() || Boolean(removingId)">
           <Plus v-if="!editing" :size="16" aria-hidden="true" />
           {{ saving && !removingId ? 'جارٍ الحفظ…' : editing ? 'حفظ التعديلات' : 'إضافة التوقيت' }}
-        </button>
-        <button v-if="editing" type="button" class="button secondary" :disabled="busy" @click="resetForm">إلغاء</button>
+        </AppButton>
+        <AppButton v-if="editing" type="button" tone="secondary" :disabled="busy" @click="resetForm">إلغاء</AppButton>
       </div>
     </form>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <p v-else-if="notice" class="share-copy-status" role="status">{{ notice }}</p>
     <h3 id="available-zones">المناطق الزمنية المتاحة</h3>
     <p v-if="usageError" class="form-error" role="alert">تعذّر التحقّق من التوقيتات المستخدمة.
-      <button type="button" class="button secondary" :disabled="busy" @click="emit('reload-usage')">إعادة المحاولة</button>
+      <AppButton type="button" tone="secondary" :disabled="busy" @click="emit('reload-usage')">إعادة المحاولة</AppButton>
     </p>
     <p v-if="!timeZones.length" class="date-secondary">لا توجد توقيتات مسجّلة.</p>
     <ul v-else class="room-list" aria-labelledby="available-zones">
@@ -59,8 +59,8 @@ const {
         <div v-if="removingId === zone.id && !usage.has(zone.id)" class="room-remove-confirm">
           <p>حذف توقيت «{{ zone.label }}» من قائمة المعلّمين ورسائل واتساب؟</p>
           <div class="room-actions">
-            <button type="button" class="button danger" :disabled="!canDelete(zone)" @click="removeZone(zone)">تأكيد الحذف</button>
-            <button type="button" class="button secondary" :disabled="busy" @click="removingId = null">إلغاء</button>
+            <AppButton type="button" tone="danger" :disabled="!canDelete(zone)" @click="removeZone(zone)">تأكيد الحذف</AppButton>
+            <AppButton type="button" tone="secondary" :disabled="busy" @click="removingId = null">إلغاء</AppButton>
           </div>
         </div>
         <div v-else class="room-list-row">
@@ -71,12 +71,12 @@ const {
             </span>
           </div>
           <div class="room-actions">
-            <button type="button" class="button secondary" :aria-label="`تعديل توقيت ${zone.label}`" :disabled="busy" @click="editZone(zone)">
+            <AppButton type="button" tone="secondary" :aria-label="`تعديل توقيت ${zone.label}`" :disabled="busy" @click="editZone(zone)">
               <Pencil :size="14" aria-hidden="true" /> تعديل
-            </button>
-            <button type="button" class="button danger" :aria-label="`حذف توقيت ${zone.label}`" :disabled="!canDelete(zone)" @click="confirmDelete(zone)">
+            </AppButton>
+            <AppButton type="button" tone="danger" :aria-label="`حذف توقيت ${zone.label}`" :disabled="!canDelete(zone)" @click="confirmDelete(zone)">
               <Trash2 :size="14" aria-hidden="true" /> حذف
-            </button>
+            </AppButton>
           </div>
         </div>
       </li>

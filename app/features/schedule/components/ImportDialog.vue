@@ -15,9 +15,9 @@ async function confirmImport() {
   <ScheduleDialog title="استيراد الجدول المحلي">
     <p class="confirm-copy">استيراد الغرف والحلقات المحفوظة في هذا المتصفح إلى الجدول المشترك؟</p>
     <div class="dialog-actions">
-      <button type="button" class="button primary" :disabled="busy || !canImport"
-        @click="confirmImport">استيراد</button>
-      <button type="button" class="button secondary" :disabled="saving" @click="closeModal">إلغاء</button>
+      <AppButton type="button" :disabled="busy || !canImport"
+        @click="confirmImport">استيراد</AppButton>
+      <AppButton type="button" tone="secondary" :disabled="saving" @click="closeModal">إلغاء</AppButton>
     </div>
   </ScheduleDialog>
 </template>

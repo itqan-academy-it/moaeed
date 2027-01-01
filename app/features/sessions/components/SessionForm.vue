@@ -24,12 +24,12 @@ defineEmits(['save', 'cancel', 'retry'])
 const draft = defineModel('draft', { type: Object, required: true })
 const formError = defineModel('error', { type: String, required: true })
 const sessionTitle = ref(null)
-defineExpose({ focus: () => sessionTitle.value?.focus() })
+defineExpose({ focus: () => sessionTitle.value?.inputRef?.focus() })
 </script>
 
 <template>
   <form class="session-form" @submit.prevent="$emit('save')" @input="formError = ''">
-    <label class="full-field">اسم الحلقة<input ref="sessionTitle" v-model="draft.title" required maxlength="100"
+    <label class="full-field">اسم الحلقة<UInput class="w-full" ref="sessionTitle" v-model="draft.title" required maxlength="100"
         placeholder="مثال: مراجعة سورة الكهف" /></label>
     <div class="full-field date-time-fields">
       <label class="date-field">تاريخ البدء (ميلادي)<input v-model="draft.date" type="date" required />
@@ -76,19 +76,19 @@ defineExpose({ focus: () => sessionTitle.value?.focus() })
           </select>
           <ChevronDown :size="16" aria-hidden="true" />
         </span>
-        <input v-else v-model="draft.teacher" :required="!draft.teacherPending" :disabled="draft.teacherPending"
+        <UInput class="w-full" v-else v-model="draft.teacher" :required="!draft.teacherPending" :disabled="draft.teacherPending"
           maxlength="100" placeholder="اسم المعلّم" />
       </label>
       <p v-if="cloudConfigured && teachersLoading" class="date-secondary" role="status">جارٍ تحميل المعلّمين…</p>
       <p v-else-if="cloudConfigured && teachersError" class="form-error" role="alert">{{ teachersError }}
-        <button type="button" class="button secondary" @click="$emit('retry')">إعادة المحاولة</button></p>
+        <AppButton type="button" tone="secondary" @click="$emit('retry')">إعادة المحاولة</AppButton></p>
       <p v-else-if="cloudConfigured && !teachers.length" class="date-secondary">يمكن إضافة معلّم من «إدارة المعلّمين».</p>
       <p v-else-if="teacherPreview" class="date-secondary" role="status">{{ teacherPreview }}</p>
       <label class="teacher-pending-option">
         <input v-model="draft.teacherPending" type="checkbox" /> {{ pendingTeacherLabel }}
       </label>
     </div>
-    <label>المشرف<input v-model="draft.coordinator" maxlength="100" placeholder="اسم المشرف (اختياري)" /></label>
+    <label>المشرف<UInput class="w-full" v-model="draft.coordinator" maxlength="100" placeholder="اسم المشرف (اختياري)" /></label>
     <label>الغرفة
       <span class="select-field">
         <select v-model="draft.room">
@@ -107,12 +107,12 @@ defineExpose({ focus: () => sessionTitle.value?.focus() })
         <ChevronDown :size="16" aria-hidden="true" />
       </span>
     </label>
-    <label class="full-field">رابط الغرفة<input v-model="draft.link" type="url" dir="ltr" placeholder="https://"
+    <label class="full-field">رابط الغرفة<UInput class="w-full" v-model="draft.link" type="url" dir="ltr" placeholder="https://"
         required /></label>
     <p v-if="formError" class="form-error full-field" role="alert">{{ formError }}</p>
     <div class="dialog-actions full-field">
-      <button type="submit" class="button primary" :disabled="busy || !ready">{{ saving ? 'جارٍ الحفظ…' : 'حفظ الحلقة'}}</button>
-      <button type="button" class="button secondary" :disabled="saving" @click="$emit('cancel')">إلغاء</button>
+      <AppButton type="submit" :disabled="busy || !ready">{{ saving ? 'جارٍ الحفظ…' : 'حفظ الحلقة'}}</AppButton>
+      <AppButton type="button" tone="secondary" :disabled="saving" @click="$emit('cancel')">إلغاء</AppButton>
     </div>
   </form>
 </template>

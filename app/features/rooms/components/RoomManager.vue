@@ -29,7 +29,7 @@ async function startRename(room) {
   name.value = room
   error.value = ''
   await nextTick()
-  nameInput.value?.focus()
+  nameInput.value?.inputRef?.focus()
 }
 
 async function saveRoom() {
@@ -63,13 +63,13 @@ async function removeRoom(room) {
   <form class="room-form" @submit.prevent="saveRoom">
     <label>
       {{ editingRoom ? 'تعديل اسم الغرفة' : 'اسم الغرفة الجديدة' }}
-      <input ref="nameInput" v-model="name" maxlength="100" placeholder="مثال: قاعة ٣٠١" :disabled="busy" required @input="error = ''" />
+      <UInput class="w-full" ref="nameInput" v-model="name" maxlength="100" placeholder="مثال: قاعة ٣٠١" :disabled="busy" required @input="error = ''" />
     </label>
     <div class="room-actions">
-      <button type="submit" class="button primary" :disabled="busy">
+      <AppButton type="submit" :disabled="busy">
         <Plus v-if="!editingRoom" :size="16" />{{ editingRoom ? 'حفظ الاسم' : 'إضافة غرفة' }}
-      </button>
-      <button v-if="editingRoom" type="button" class="button secondary" :disabled="busy" @click="resetForm">إلغاء</button>
+      </AppButton>
+      <AppButton v-if="editingRoom" type="button" tone="secondary" :disabled="busy" @click="resetForm">إلغاء</AppButton>
     </div>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
   </form>
@@ -81,15 +81,15 @@ async function removeRoom(room) {
         <p>حذف غرفة «{{ room }}»؟</p>
         <p v-if="assignedRooms.has(room)" class="room-remove-hint">ستظهر الحلقات المرتبطة بها ضمن «بدون غرفة».</p>
         <div class="room-actions">
-          <button type="button" class="button danger" :disabled="busy" @click="removeRoom(room)">حذف الغرفة</button>
-          <button type="button" class="button secondary" :disabled="busy" @click="removingRoom = null">إلغاء</button>
+          <AppButton type="button" tone="danger" :disabled="busy" @click="removeRoom(room)">حذف الغرفة</AppButton>
+          <AppButton type="button" tone="secondary" :disabled="busy" @click="removingRoom = null">إلغاء</AppButton>
         </div>
       </div>
       <div v-else class="room-list-row">
         <span>{{ room }}</span>
         <div class="room-actions">
-          <button type="button" class="button secondary" :disabled="busy" :aria-label="`تعديل ${room}`" @click="startRename(room)"><Pencil :size="14" /> تعديل</button>
-          <button type="button" class="button danger" :disabled="busy" :aria-label="`حذف ${room}`" @click="removingRoom = room"><Trash2 :size="14" /> حذف</button>
+          <AppButton type="button" tone="secondary" :disabled="busy" :aria-label="`تعديل ${room}`" @click="startRename(room)"><Pencil :size="14" /> تعديل</AppButton>
+          <AppButton type="button" tone="danger" :disabled="busy" :aria-label="`حذف ${room}`" @click="removingRoom = room"><Trash2 :size="14" /> حذف</AppButton>
         </div>
       </div>
     </li>

@@ -16,9 +16,9 @@ const {
     <p v-if="loading" role="status">جارٍ تحميل الإعدادات…</p>
     <template v-else-if="savedMinutes === null">
       <p class="form-error" role="alert">{{ error }}</p>
-      <button type="button" class="button secondary" @click="loadSettings">
+      <AppButton type="button" tone="secondary" @click="loadSettings">
         <RefreshCw :size="16" aria-hidden="true" /> إعادة المحاولة
-      </button>
+      </AppButton>
     </template>
     <form v-else class="account-form" @submit.prevent="saveSettings">
       <label>موعد التنبيه الأول قبل الحلقة (بالدقائق)
@@ -33,10 +33,10 @@ const {
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <p v-else-if="saved" class="share-copy-status" role="status">تم حفظ توقيت التذكير.</p>
       <div class="dialog-actions">
-        <button type="submit" class="button primary" :disabled="!canSave">{{ saving ? 'جارٍ الحفظ…' : 'حفظ الإعدادات' }}</button>
-        <button type="button" class="button secondary" :disabled="saving" @click="$emit('close')">
+        <AppButton type="submit" :disabled="!canSave">{{ saving ? 'جارٍ الحفظ…' : 'حفظ الإعدادات' }}</AppButton>
+        <AppButton type="button" tone="secondary" :disabled="saving" @click="$emit('close')">
           {{ minutes === savedMinutes ? 'إغلاق' : 'إلغاء' }}
-        </button>
+        </AppButton>
       </div>
     </form>
   </section>

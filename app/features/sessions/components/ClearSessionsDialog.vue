@@ -22,19 +22,19 @@ const { removeDaySessions, removeExamples } =
       </p>
       <p class="date-secondary">إجمالي الحلقات في جميع الغرف ({{ deleteDayCount }})</p>
       <div class="dialog-actions">
-        <button type="button" class="button danger" :disabled="busy || !ready || !deleteDayCount"
+        <AppButton type="button" tone="danger" :disabled="busy || !ready || !deleteDayCount"
           @click="deleteDayCount && removeDaySessions(dayToDelete.key)">
           <Trash2 :size="16" /> حذف جميع الحلقات
-        </button>
-        <button type="button" class="button secondary" :disabled="saving" @click="closeModal">إلغاء</button>
+        </AppButton>
+        <AppButton type="button" tone="secondary" :disabled="saving" @click="closeModal">إلغاء</AppButton>
       </div>
     </template>
     <template v-else-if="modal === 'examples'">
       <p class="confirm-copy">هل تريدين مسح جميع الحلقات التجريبية من الجدول؟</p>
       <div class="dialog-actions">
-        <button type="button" class="button primary" :disabled="busy || !ready"
-          @click="removeExamples">مسح الحلقات التجريبية</button>
-        <button type="button" class="button secondary" :disabled="saving" @click="closeModal">إلغاء</button>
+        <AppButton type="button" :disabled="busy || !ready"
+          @click="removeExamples">مسح الحلقات التجريبية</AppButton>
+        <AppButton type="button" tone="secondary" :disabled="saving" @click="closeModal">إلغاء</AppButton>
       </div>
     </template>
   </ScheduleDialog>

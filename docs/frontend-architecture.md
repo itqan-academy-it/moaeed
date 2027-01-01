@@ -51,9 +51,13 @@ After a schema change, sign in to the Supabase CLI and run `npm run db:types`, t
 3. For changes supported in both local and cloud mode, use `applyChange(updateLocal, writeRemote)`. The local callback returns a new schedule object. The remote callback receives `(client, schedule)`, writes the change and lets `useSchedule` reload the server state. See `rooms/composables/useRooms.ts` for a small example.
 4. Add tests under `tests` and run `npm test` and `npm run build`. The Node tests run without Supabase credentials. Database checks in `tests/*.sql` run separately.
 
+## Nuxt UI controls
+
+Use `AppButton` for feature actions. It forwards attributes and events to `UButton` and defaults to the primary action. Set `type="submit"` explicitly for form submission. Use `UInput` for text fields and focus its exposed `inputRef` when opening an editor. Keep native date, time and selection controls where the calendar relies on their browser behavior.
+
 ## Adding a dialog
 
-Use `app/components/shared/ScheduleDialog.vue` for the native dialog, title, close controls and write errors. Register the feature component in `ScheduleWorkspace.vue`. For a step inside an existing session workflow, extend `sessions/components/SessionDialog.vue` and the session view list in `ScheduleWorkspace.vue`. Review permissions and the background refresh rule in `app/composables/useDialogs.ts`.
+Use `app/components/shared/ScheduleDialog.vue` for the shared Nuxt UI modal, title, close controls and write errors. Register the feature component in `ScheduleWorkspace.vue`. For a step inside an existing session workflow, extend `sessions/components/SessionDialog.vue` and the session view list in `ScheduleWorkspace.vue`. Review permissions and the background refresh rule in `app/composables/useDialogs.ts`.
 
 ## Behavior to preserve
 

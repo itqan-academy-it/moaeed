@@ -56,9 +56,9 @@ watch(selected, session => {
     <template v-else-if="modal === 'delete' && selected">
       <p class="confirm-copy">هل تريدين حذف حلقة «{{ selected.title }}» من الجدول؟</p>
       <div class="dialog-actions">
-        <button type="button" class="button primary" :disabled="busy || !ready"
-          @click="removeSession(selectedId)">حذف الحلقة</button>
-        <button type="button" class="button secondary" :disabled="saving" @click="openModal('details')">إلغاء</button>
+        <AppButton type="button" :disabled="busy || !ready"
+          @click="removeSession(selectedId)">حذف الحلقة</AppButton>
+        <AppButton type="button" tone="secondary" :disabled="saving" @click="openModal('details')">إلغاء</AppButton>
       </div>
     </template>
   </ScheduleDialog>

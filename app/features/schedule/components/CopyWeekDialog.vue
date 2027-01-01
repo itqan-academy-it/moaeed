@@ -31,9 +31,9 @@ async function submit() {
         <p v-if="destinationSessions.length" class="storage-error">تنبيه: عدد الحلقات الموجودة في هذا الأسبوع هو {{ destinationSessions.length }}. سيُحذف جميعها من كل الغرف وتُستبدل بحلقات الأسبوع المنسوخ.</p>
         <p v-else>لا توجد حلقات في الأسبوع المستهدف.</p>
       </div>
-      <button class="button primary" :disabled="busy || !ready || !copyWeek || !sourceSessions.length">
+      <AppButton type="submit" :disabled="busy || !ready || !copyWeek || !sourceSessions.length">
         {{ destinationSessions.length ? 'تأكيد استبدال حلقات الأسبوع' : 'نسخ الحلقات' }}
-      </button>
+      </AppButton>
     </form>
   </ScheduleDialog>
 </template>

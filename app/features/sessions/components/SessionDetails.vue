@@ -83,29 +83,29 @@ defineEmits(['progress', 'open', 'edit'])
     </div>
     <p v-if="selected.notes" class="progress-notes">{{ selected.notes }}</p>
     <div class="progress-actions">
-      <button v-if="!selected.completed" type="button" class="button primary" :disabled="busy || !ready"
+      <AppButton v-if="!selected.completed" type="button" :disabled="busy || !ready"
         @click="$emit('progress', 'complete')">
         <CircleCheck :size="17" /> إتمام الحلقة
-      </button>
-      <button type="button" class="button secondary" :disabled="busy || !ready" @click="$emit('progress', 'notes')">
+      </AppButton>
+      <AppButton type="button" tone="secondary" :disabled="busy || !ready" @click="$emit('progress', 'notes')">
         <NotebookPen :size="17" /> {{ selected.notes ? 'تعديل الملاحظات' : 'إضافة ملاحظات' }}
-      </button>
-      <button v-if="selected.completed || selected.notes" type="button" class="button reset-progress"
+      </AppButton>
+      <AppButton v-if="selected.completed || selected.notes" type="button" tone="reset-progress"
         :disabled="busy || !ready" @click="$emit('progress', 'reset-progress')">
         <RotateCcw :size="16" /> إعادة ضبط
-      </button>
+      </AppButton>
     </div>
     <p v-if="progressNotice" role="status" class="progress-notice">{{ progressNotice }}</p>
   </section>
   <div v-if="canEdit" class="dialog-actions">
-    <button type="button" class="button secondary" @click="$emit('edit', selected)">
+    <AppButton type="button" tone="secondary" @click="$emit('edit', selected)">
       <Pencil :size="16" /> تعديل الحلقة
-    </button>
-    <button type="button" class="button secondary" @click="$emit('open', 'repeat')">
+    </AppButton>
+    <AppButton type="button" tone="secondary" @click="$emit('open', 'repeat')">
       <Repeat2 :size="16" /> تكرار
-    </button>
-    <button type="button" class="button danger" @click="$emit('open', 'delete')">
+    </AppButton>
+    <AppButton type="button" tone="danger" @click="$emit('open', 'delete')">
       <Trash2 :size="16" /> حذف
-    </button>
+    </AppButton>
   </div>
 </template>

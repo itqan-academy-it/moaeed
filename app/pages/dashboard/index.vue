@@ -8,10 +8,10 @@ const { sessions, roomOptions, canManageTeachers } = useWorkspace().state
   <section>
     <h1>لوحة الإدارة</h1>
     <div class="dashboard-links">
-      <NuxtLink class="button secondary" to="/">الحلقات ({{ sessions.length }})</NuxtLink>
-      <NuxtLink class="button secondary" to="/dashboard/rooms">إدارة الغرف ({{ roomOptions.length }})</NuxtLink>
-      <NuxtLink v-if="canManageTeachers" class="button secondary" to="/dashboard/teachers">إدارة المعلّمين</NuxtLink>
-      <NuxtLink v-if="canManageTeachers" class="button secondary" to="/dashboard/settings">الإعدادات</NuxtLink>
+      <AppButton tone="secondary" to="/">الحلقات ({{ sessions.length }})</AppButton>
+      <AppButton tone="secondary" to="/dashboard/rooms">إدارة الغرف ({{ roomOptions.length }})</AppButton>
+      <AppButton v-if="canManageTeachers" tone="secondary" to="/dashboard/teachers">إدارة المعلّمين</AppButton>
+      <AppButton v-if="canManageTeachers" tone="secondary" to="/dashboard/settings">الإعدادات</AppButton>
     </div>
   </section>
 </template>
