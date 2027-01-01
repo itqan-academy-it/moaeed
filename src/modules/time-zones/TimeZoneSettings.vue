@@ -1,8 +1,7 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
-import { deleteTimeZone, saveTimeZone } from './cloudSchedule.js'
-import { formatOffset, zonedTime } from './timeZones.js'
+import { useTimeZoneEditor } from './useTimeZoneEditor.js'
+import { formatOffset, zonedTime } from '../../shared/timeZones.js'
 
 const props = defineProps({
   timeZones: { type: Array, required: true },
@@ -13,103 +12,10 @@ const props = defineProps({
 })
 const emit = defineEmits(['reload-usage'])
 const saving = defineModel('saving', { type: Boolean, required: true })
-const offsets = Array.from({ length: 105 }, (_, i) => -720 + i * 15)
-const regions = computed(() => [...new Set([
-  'UTC', 'Africa/Cairo', 'Asia/Riyadh', ...props.timeZones.map(zone => zone.iana_name).filter(Boolean),
-  ...(Intl.supportedValuesOf?.('timeZone') ?? []),
-])].sort())
-const nameField = ref(null)
-const editing = ref(null)
-const removingId = ref(null)
-const name = ref('')
-const offset = ref(0)
-const region = ref('')
-const error = ref('')
-const notice = ref('')
-
-watch(() => props.usage, usage => {
-  if (usage.has(removingId.value)) removingId.value = null
-})
-
-function changeRegion(event) {
-  region.value = event.target.value
-  if (region.value) offset.value = zonedTime(new Date(), { iana_name: region.value }).offset
-}
-
-function resetForm() {
-  editing.value = null
-  removingId.value = null
-  name.value = ''
-  offset.value = 0
-  region.value = ''
-  error.value = ''
-  notice.value = ''
-}
-
-async function editZone(zone) {
-  resetForm()
-  editing.value = zone
-  name.value = zone.label
-  region.value = zone.iana_name ?? ''
-  offset.value = zonedTime(new Date(), zone).offset
-  await nextTick()
-  nameField.value?.focus()
-}
-
-function canDelete(zone) {
-  return !props.busy && !props.usageError && !props.usage.has(zone.id)
-}
-
-function confirmDelete(zone) {
-  if (!canDelete(zone)) return
-  removingId.value = zone.id
-  error.value = ''
-  notice.value = ''
-}
-
-async function changeZone(action, message) {
-  if (props.busy) return
-  saving.value = true
-  error.value = ''
-  notice.value = ''
-  try {
-    await action()
-    if (!removingId.value || editing.value?.id === removingId.value) resetForm()
-    else removingId.value = null
-    if (await props.reload()) {
-      notice.value = message
-    } else {
-      error.value = 'تم حفظ التغيير. حدّث الجدول لعرض القائمة الجديدة.'
-    }
-  } catch (failure) {
-    if (failure.code === '23503') {
-      removingId.value = null
-      error.value = 'لا يمكن حذف توقيت مرتبط بمعلّم أو حلقة. غيّر توقيت المعلّم أولًا.'
-      emit('reload-usage')
-    } else if (failure.code === '23505') error.value = 'يوجد توقيت بهذا الاسم أو بهذه المنطقة الزمنية.'
-    else if (failure.code === 'PGRST116') error.value = 'تغيّر هذا التوقيت. حدّث الجدول وحاول مرة أخرى.'
-    else if (failure.code === '22023') error.value = 'المنطقة الزمنية المحدّدة غير متاحة.'
-    else error.value = 'تعذّر حفظ التغيير. حاول مرة أخرى.'
-  } finally {
-    saving.value = false
-  }
-}
-
-function submitZone() {
-  const label = name.value.trim()
-  if (!label || removingId.value) return
-  const id = editing.value?.id
-  const ianaName = region.value || null
-  const offsetMinutes = ianaName && editing.value?.iana_name === ianaName
-    ? editing.value.utc_offset_minutes : offset.value
-  return changeZone(() => saveTimeZone({ id, label, offsetMinutes, ianaName }),
-    id ? `تم تحديث توقيت ${label}.` : `تمت إضافة توقيت ${label} إلى خيارات المعلّمين ورسائل واتساب.`)
-}
-
-function removeZone(zone) {
-  if (removingId.value !== zone.id || !canDelete(zone)) return
-  return changeZone(() => deleteTimeZone(zone.id), `تم حذف توقيت ${zone.label}.`)
-}
+const {
+  offsets, regions, nameField, editing, removingId, name, offset, region, error, notice,
+  changeRegion, resetForm, editZone, canDelete, confirmDelete, submitZone, removeZone,
+} = useTimeZoneEditor(props, saving, () => emit('reload-usage'))
 </script>
 
 <template>

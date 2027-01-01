@@ -1,5 +1,7 @@
-import { dateLabel, dayNames, endDayLabel, hasAssignedTeacher, hijriCalendar, roomUrl, toClockTime } from './calendar.js'
-import { zonedTime } from './timeZones.js'
+import {
+  dateLabel, dayNames, endDayLabel, hasAssignedTeacher, hijriCalendar, roomUrl, toClockTime,
+} from '../../shared/calendar.js'
+import { zonedTime } from '../../shared/timeZones.js'
 
 const academy = 'أكاديمية إتقان'
 const verse = 'وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِنْ مُدَّكِرٍ'

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 process.env.TZ = 'Africa/Cairo'
-const { browserDayRange, browserTiming, copySessionToDate, sessionDuration, timingFromInput } = await import('../src/calendar.js')
-const { formatOffset, zonedTime } = await import('../src/timeZones.js')
-const { formatWhatsAppDay } = await import('../src/whatsapp.js')
+const { browserDayRange, browserTiming, copySessionToDate, sessionDuration, timingFromInput } = await import('../src/shared/calendar.js')
+const { formatOffset, zonedTime } = await import('../src/shared/timeZones.js')
+const { formatWhatsAppDay } = await import('../src/modules/sharing/whatsapp.js')
 const { handleTeacherReminders } = await import('../supabase/functions/teacher-telegram-reminders/reminders.js')
 
 const cairo = { label: 'القاهرة', iana_name: 'Africa/Cairo', utc_offset_minutes: 120 }

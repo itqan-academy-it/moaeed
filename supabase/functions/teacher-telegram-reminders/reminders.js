@@ -1,4 +1,4 @@
-import { formatTime, roomUrl } from '../../../src/calendar.js'
+import { formatTime, roomUrl } from '../../../src/shared/calendar.js'
 
 const dateFormatter = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: 'UTC' })
 const maxMessageLength = 4096

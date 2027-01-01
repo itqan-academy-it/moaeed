@@ -1,29 +1,13 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { browserTiming, demoSessions, exampleRoomUrl, predefinedRooms, roomUrl, sessionDuration, timingFromInput } from './calendar.js'
-import { cloudConfigured, importSchedule, readSchedule, readScheduleMembership, readSessionProgress, supabase } from './cloudSchedule.js'
+import { demoSessions, predefinedRooms } from '../../shared/calendar.js'
+import { cloudConfigured, supabase } from '../../shared/supabase.js'
+import { useAuth } from '../auth/useAuth.js'
+import { readSessionProgress } from '../sessions/progressApi.js'
+import { importSchedule, readSchedule, readScheduleMembership } from './api.js'
+import { localSchedule, storeSchedule, withBrowserTimes } from './localSchedule.js'
 
-const storageKey = 'mawed-schedule-v2'
 const emptySchedule = { rooms: [], sessions: [] }
 const refreshIntervalMs = 5 * 60 * 1000
-
-function readStored(key) {
-  try {
-    return JSON.parse(localStorage.getItem(key) || 'null')
-  } catch {
-    return null
-  }
-}
-
-function localSchedule() {
-  const stored = readStored(storageKey)
-  if (Array.isArray(stored?.sessions) && Array.isArray(stored.rooms)) return stored
-
-  const legacy = readStored('mawed-sessions-v1')
-  if (!Array.isArray(legacy)) return null
-  const sessions = legacy.map(session => session.demo && !roomUrl(session.link) ? { ...session, link: exampleRoomUrl } : session)
-  const savedRooms = sessions.map(session => session.room).filter(Boolean)
-  return { sessions, rooms: [...new Set([...Object.values(predefinedRooms), ...savedRooms])] }
-}
 
 function loadMessage(error) {
   if (error.code === 'UTC_MIGRATION') return 'طبّق تحديث مواعيد UTC والمناطق الزمنية في Supabase لعرض الجدول.'
@@ -42,18 +26,6 @@ function writeMessage(error) {
   return 'تعذّر حفظ التغييرات في الجدول المشترك. حاول مرة أخرى.'
 }
 
-function withBrowserTimes(schedule) {
-  return {
-    ...schedule,
-    sessions: schedule.sessions.map(session => {
-      const timing = session.startsAt && session.endsAt
-        ? browserTiming(session.startsAt, session.endsAt)
-        : timingFromInput(session.date, session.start, sessionDuration(session))
-      return { ...session, ...timing }
-    }),
-  }
-}
-
 export function useSchedule(firstDay, isEditing) {
   const local = localSchedule()
   const schedule = ref(cloudConfigured ? emptySchedule : withBrowserTimes(local ?? {
@@ -61,12 +33,9 @@ export function useSchedule(firstDay, isEditing) {
   }))
   const storageError = ref(false)
   const configurationError = cloudConfigured && !supabase
-  const user = ref(null)
-  const authReady = ref(false)
+  const { user, authReady, authBusy, authError, signIn, signOut } = useAuth(resetAccount)
   const isMember = ref(false)
   const canEdit = computed(() => !cloudConfigured || Boolean(user.value && isMember.value))
-  const authBusy = ref(false)
-  const authError = ref('')
   const ready = ref(!cloudConfigured)
   const refreshing = ref(false)
   const saving = ref(false)
@@ -75,7 +44,6 @@ export function useSchedule(firstDay, isEditing) {
   const writeError = ref('')
   const canImport = computed(() => cloudConfigured && ready.value && canEdit.value && Boolean(local?.rooms.length || local?.sessions.length)
     && !schedule.value.rooms.length && !schedule.value.sessions.length)
-  let subscription
   let loadTimer
   let refreshTimer
   let accountVersion = 0
@@ -83,7 +51,7 @@ export function useSchedule(firstDay, isEditing) {
   if (!cloudConfigured) {
     watch(schedule, value => {
       try {
-        localStorage.setItem(storageKey, JSON.stringify(value))
+        storeSchedule(value)
         storageError.value = false
       } catch {
         storageError.value = true
@@ -91,11 +59,7 @@ export function useSchedule(firstDay, isEditing) {
     }, { immediate: true })
   }
 
-  function authChanged(_event, session) {
-    const account = session?.user ?? null
-    if (authReady.value && account?.id === user.value?.id) return
-    authReady.value = true
-    user.value = account
+  function resetAccount() {
     isMember.value = false
     accountVersion++
     refreshing.value = false
@@ -146,42 +110,16 @@ export function useSchedule(firstDay, isEditing) {
 
   onMounted(() => {
     if (!supabase) return
-    subscription = supabase.auth.onAuthStateChange(authChanged).data.subscription
     refreshTimer = window.setInterval(refreshWhenIdle, refreshIntervalMs)
     window.addEventListener('focus', refreshWhenIdle)
   })
 
   onUnmounted(() => {
     accountVersion++
-    subscription?.unsubscribe()
     clearTimeout(loadTimer)
     window.clearInterval(refreshTimer)
     window.removeEventListener('focus', refreshWhenIdle)
   })
-
-  async function authenticate(request, message) {
-    if (authBusy.value) return false
-    authBusy.value = true
-    authError.value = ''
-    try {
-      const { error } = await request()
-      if (error) throw error
-      return true
-    } catch {
-      authError.value = message
-      return false
-    } finally {
-      authBusy.value = false
-    }
-  }
-
-  function signIn(email, password) {
-    return authenticate(() => supabase.auth.signInWithPassword({ email, password }), 'تعذّر تسجيل الدخول. تحقق من بياناتك وحاول مرة أخرى.')
-  }
-
-  function signOut() {
-    return authenticate(() => supabase.auth.signOut({ scope: 'local' }), 'تعذّر تسجيل الخروج. حاول مرة أخرى.')
-  }
 
   async function applyChange(updateLocal, writeRemote) {
     if (!cloudConfigured) {
