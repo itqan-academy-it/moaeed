@@ -65,7 +65,7 @@ async function copyLink() {
         <p>انسخ الرابط الآن، فلن يظهر بعد إغلاق النافذة. شاركه مع المعلّم فقط.</p>
         <input ref="field" readonly dir="ltr" aria-label="رابط دعوة التطبيق" :value="link.url" @focus="field?.select()" />
         <p class="teacher-hint">صالح حتى {{ date.format(new Date(link.expiresAt)) }}</p>
-        <div class="room-actions">
+        <div class="invite-actions">
           <AppButton type="button" :disabled="saving" @click="copyLink">
             <Copy :size="16" /> {{ copied ? 'تم النسخ' : 'نسخ الرابط' }}
           </AppButton>
@@ -75,11 +75,11 @@ async function copyLink() {
       <form v-else class="account-form" @submit.prevent="submit()">
         <p v-if="pending && invitation">الدعوة سارية حتى {{ date.format(new Date(invitation.expires_at)) }}. التجديد يلغي الرابط السابق.</p>
         <p v-else>الرابط صالح لمرة واحدة لمدة سبعة أيام.</p>
-        <label>البريد الإلكتروني للمعلّم (اختياري)
+        <UFormField label="البريد الإلكتروني للمعلّم (اختياري)" name="email">
           <UInput v-model="email" class="w-full" type="email" dir="ltr" maxlength="254" :disabled="saving" />
-        </label>
+        </UFormField>
         <p class="teacher-hint">{{ email.trim() ? 'يجب تسجيل الدخول بهذا البريد وتأكيده.' : 'بدون تحديد بريد، يمكن لأي شخص لديه الرابط وحساب مؤكّد قبوله.' }}</p>
-        <div class="room-actions">
+        <div class="invite-actions">
           <AppButton type="submit" :disabled="saving">{{ pending ? 'تجديد الرابط' : 'إنشاء رابط الدعوة' }}</AppButton>
           <AppButton v-if="pending" type="button" tone="danger" :disabled="saving" @click="submit(true)">إلغاء الدعوة</AppButton>
         </div>
@@ -88,3 +88,12 @@ async function copyLink() {
     </template>
   </UModal>
 </template>
+
+<style scoped>
+.account-form { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.invite-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 520px) {
+  .invite-actions { display: grid; }
+  .invite-actions :deep(.button) { justify-content: center; }
+}
+</style>

@@ -841,7 +841,9 @@ h1, h2, h3, p { margin: 0; }
     width: 100%;
     max-height: calc(100% - 12px);
     max-height: calc(100dvh - 12px);
-    top: auto; bottom: 0; left: 0; translate: none; transform: none;
+    top: auto; bottom: 0; left: 0;
+    /* Reset Nuxt UI’s individual translate independently of transform. */
+    translate: none;
     border-radius: 15px 15px 0 0;
   }
   .dialog-content { padding: 16px 14px max(16px, env(safe-area-inset-bottom)); }
