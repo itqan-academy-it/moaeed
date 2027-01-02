@@ -16,6 +16,11 @@ const {
   offsets, regions, nameField, editing, removingId, name, offset, region, error, notice,
   changeRegion, resetForm, editZone, canDelete, confirmDelete, submitZone, removeZone,
 } = useTimeZoneEditor(props, saving, () => emit('reload-usage'))
+const offsetItems = offsets.map(value => ({ value, label: formatOffset(value) }))
+const regionItems = computed(() => [
+  { value: '', label: 'فرق ثابت طوال السنة' },
+  ...regions.value.map(value => ({ value, label: value })),
+])
 </script>
 
 <template>
@@ -27,15 +32,12 @@ const {
         <input ref="nameField" v-model="name" maxlength="80" required placeholder="مثال: دبي" :disabled="busy" />
       </label>
       <label>فرق التوقيت عن UTC
-        <select v-model="offset" dir="ltr" :disabled="busy || Boolean(region)">
-          <option v-for="value in offsets" :key="value" :value="value">{{ formatOffset(value) }}</option>
-        </select>
+        <AppSelect v-model="offset" :items="offsetItems" dir="ltr" aria-label="فرق التوقيت عن UTC"
+          :disabled="busy || Boolean(region)" />
       </label>
       <label class="zone-rules">حساب فرق التوقيت
-        <select :value="region" :disabled="busy" @change="changeRegion">
-          <option value="">فرق ثابت طوال السنة</option>
-          <option v-for="value in regions" :key="value" :value="value">{{ value }}</option>
-        </select>
+        <AppSelect :model-value="region" :items="regionItems" aria-label="حساب فرق التوقيت"
+          :disabled="busy" @update:model-value="changeRegion" />
       </label>
       <p class="date-secondary">{{ region ? 'يتغيّر الفرق تلقائيًا حسب توقيت المنطقة في تاريخ الحلقة.' : 'اختر منطقة من القائمة إذا كان التوقيت يتغيّر صيفًا.' }}</p>
       <p v-if="editing && usage.has(editing.id)" class="date-secondary">تُطبّق التعديلات على تنبيهات المعلّمين المرتبطين بهذا التوقيت، وتبقى مواعيد الحلقات كما هي.</p>

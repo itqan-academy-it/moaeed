@@ -34,9 +34,8 @@ export function useTimeZoneEditor(props: TimeZoneEditorProps, saving: Ref<boolea
     if (removingId.value && usage.has(removingId.value)) removingId.value = null
   })
 
-  function changeRegion(event: Event) {
-    if (!(event.target instanceof HTMLSelectElement)) return
-    region.value = event.target.value
+  function changeRegion(value: string) {
+    region.value = value
     if (region.value) offset.value = zonedTime(new Date(), { iana_name: region.value }).offset
   }
 

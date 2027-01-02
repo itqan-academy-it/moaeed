@@ -1,11 +1,11 @@
 <script setup>
 import { ref } from 'vue'
 import {
-  ChevronDown, ChevronLeft, ChevronRight, Columns3, Copy, DoorOpen, List, Search, X,
+  ChevronLeft, ChevronRight, Columns3, Copy, DoorOpen, List, Search, X,
 } from 'lucide-vue-next'
 import { addDays, hijriCalendar } from '#shared/utils/calendar.js'
 
-defineProps({
+const props = defineProps({
   dateRanges: Array,
   roomOptions: Array,
   signedIn: Boolean,
@@ -19,6 +19,11 @@ const dateCalendar = defineModel('dateCalendar', { type: String, required: true 
 const view = defineModel('view', { type: String, required: true })
 const staffSearch = defineModel('staffSearch', { type: String, required: true })
 const roomFilter = defineModel('roomFilter', { type: [String, null], required: true })
+const roomItems = computed(() => [
+  { label: 'كل الغرف', value: null },
+  ...props.roomOptions.map(room => ({ label: room, value: room })),
+  { label: 'بدون غرفة', value: '' },
+])
 const staffSearchField = ref(null)
 
 function clearStaffSearch() {
@@ -72,15 +77,10 @@ defineExpose({ clearStaffSearch })
           <X :size="16" aria-hidden="true" />
         </button>
       </div>
-      <span class="select-field room-filter" :class="{ 'is-filtered': roomFilter !== null }">
-        <DoorOpen :size="17" class="room-filter-icon" aria-hidden="true" />
-        <select v-model="roomFilter" aria-label="تصفية حسب الغرفة">
-          <option :value="null">كل الغرف</option>
-          <option v-for="room in roomOptions" :key="room" :value="room">{{ room }}</option>
-          <option value="">بدون غرفة</option>
-        </select>
-        <ChevronDown :size="16" aria-hidden="true" />
-      </span>
+      <AppSelect v-model="roomFilter" :items="roomItems" class="room-filter"
+        :class="{ 'is-filtered': roomFilter !== null }" aria-label="تصفية حسب الغرفة">
+        <template #leading><DoorOpen :size="17" aria-hidden="true" /></template>
+      </AppSelect>
       <div class="view-switch" role="group" aria-label="طريقة العرض">
         <button type="button" :aria-pressed="view === 'week'" @click="view = 'week'">
           <Columns3 :size="16" aria-hidden="true" /> أسبوع

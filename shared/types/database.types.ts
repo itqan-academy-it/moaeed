@@ -14,6 +14,64 @@ export type Database = {
   }
   public: {
     Tables: {
+      teacher_notification_preferences: {
+        Row: { user_id: string; telegram: boolean; push: boolean }
+        Insert: { user_id: string; telegram?: boolean; push?: boolean }
+        Update: { user_id?: string; telegram?: boolean; push?: boolean }
+        ComputedFields: never
+        Relationships: [{
+          foreignKeyName: "teacher_notification_preferences_user_id_fkey"
+          columns: ["user_id"]
+          isOneToOne: true
+          referencedRelation: "teachers"
+          referencedColumns: ["user_id"]
+        }]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          device_name: string
+          disabled_at: string | null
+          endpoint: string
+          id: string
+          last_used_at: string
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          device_name: string
+          disabled_at?: string | null
+          endpoint: string
+          id?: string
+          last_used_at?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          device_name?: string
+          disabled_at?: string | null
+          endpoint?: string
+          id?: string
+          last_used_at?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       rooms: {
         Row: {
           id: string
@@ -178,6 +236,7 @@ export type Database = {
       }
       teacher_reminder_delivery: {
         Row: {
+          destination: string
           attempt_id: string
           attempts: number
           reminder_kind: string
@@ -190,6 +249,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          destination?: string
           attempt_id?: string
           attempts?: number
           reminder_kind?: string
@@ -201,6 +261,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          destination?: string
           attempt_id?: string
           attempts?: number
           reminder_kind?: string
@@ -341,12 +402,40 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      teacher_notification_settings: {
+        Args: { p_endpoint: string }
+        Returns: { alerts_enabled: boolean; telegram_linked: boolean; telegram: boolean; push: boolean; current_device: string | null }[]
+      }
+      set_teacher_notification_channel: {
+        Args: { p_channel: string; p_enabled: boolean }
+        Returns: undefined
+      }
+      remove_teacher_device: { Args: { p_device: string }; Returns: undefined }
+      register_teacher_push: {
+        Args: { p_endpoint: string; p_p256dh: string; p_auth: string; p_device_name: string }
+        Returns: string
+      }
+      teacher_push_enabled: { Args: { p_endpoint: string }; Returns: boolean }
+      remove_teacher_push: { Args: { p_endpoint: string }; Returns: undefined }
+      teacher_app_invite_available: { Args: { p_code: string }; Returns: boolean }
       accept_teacher_app_invite: { Args: { p_code: string }; Returns: string }
       issue_teacher_app_invite: {
         Args: { p_email?: string; p_teacher_id: string }
         Returns: Json
       }
       revoke_teacher_app_invite: { Args: { p_invitation_id: string }; Returns: undefined }
+      claim_teacher_delivery: { Args: { p_push: boolean }; Returns: Json }
+      expire_teacher_push: { Args: { p_attempt_id: string }; Returns: undefined }
+      due_teacher_deliveries: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          destination: string
+          reminder_kind: string
+          session_id: string
+          starts_at: string
+          teacher_id: string
+        }[]
+      }
       claim_teacher_reminder: {
         Args: Record<PropertyKey, never>
         Returns: Json

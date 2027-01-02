@@ -38,7 +38,7 @@ test('the generated worker serves only the app shell and versioned assets', asyn
     events.fetch({ request, respondWith: response => { result = response } })
     return result
   }
-  for (const path of ['/', '/dashboard', '/dashboard/rooms/', '/dashboard/settings', '/dashboard/teachers']) {
+  for (const path of ['/', '/invite', '/my-sessions', '/dashboard', '/dashboard/rooms/', '/dashboard/settings', '/dashboard/teachers']) {
     assert.equal(await serve(path, 'navigate'), '/index.html')
   }
   assert.equal(serve('/unknown', 'navigate'), undefined)
@@ -52,4 +52,25 @@ test('the generated worker serves only the app shell and versioned assets', asyn
   await writeFile(join(root, '_nuxt/app.js'), 'v2')
   await buildWorker(root)
   assert.notEqual(await readFile(join(root, 'sw.js'), 'utf8'), source)
+})
+
+test('push displays Arabic content and only opens the teacher portal', async () => {
+  const handlers = {}
+  const origin = 'https://app.example'
+  let shown, opened, pending
+  const self = {
+    location: { origin },
+    addEventListener: (type, handler) => { handlers[type] = handler },
+    registration: { showNotification: (title, options) => { shown = { title, ...options } } },
+    clients: { matchAll: async () => [], openWindow: url => { opened = url } },
+  }
+  const source = await readFile('scripts/service-worker.js', 'utf8')
+  runInNewContext(source, { self, URL, __ASSETS__: [], __PAGES__: [] })
+  const waitUntil = promise => { pending = promise }
+  handlers.push({ data: { json: () => ({ title: 'موعد الحلقة', body: 'تبدأ الآن', url: 'https://example.org' }) }, waitUntil })
+  assert.equal(shown.dir, 'rtl')
+  assert.equal(shown.body, 'تبدأ الآن')
+  handlers.notificationclick({ notification: { close() {} }, waitUntil })
+  await pending
+  assert.equal(opened, origin + '/my-sessions')
 })

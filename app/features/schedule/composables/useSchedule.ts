@@ -5,6 +5,7 @@ import { demoSessions, predefinedRooms } from '../utils/demoSchedule.ts'
 import { errorCode } from '../../../services/supabase.ts'
 import { useSupabase } from '../../../composables/useSupabase.ts'
 import { loadMessage, writeMessage } from '../utils/errors.ts'
+import { readTeacherProfile, type TeacherProfile } from '../../teacher-portal/services/profile.ts'
 import { useAuth } from '../../auth/composables/useAuth.ts'
 import { readSessionProgress } from '../../sessions/services/progressApi.ts'
 import { importSchedule, readSchedule, readScheduleMembership } from '../services/api.ts'
@@ -20,7 +21,27 @@ export function useSchedule(firstDay: Date, isEditing: () => boolean) {
     rooms: Object.values(predefinedRooms), sessions: demoSessions(firstDay),
   }))
   const storageError = ref(false)
-  const { user, authReady, authBusy, authError, signIn, signOut } = useAuth(client, resetAccount)
+  const auth = useAuth(client, resetAccount)
+  const { user, authReady, authBusy } = auth
+  const teacherProfile = ref<TeacherProfile | null>(null)
+  const profileUnavailable = ref(false)
+  let profileVersion = 0
+
+  async function refreshTeacherProfile() {
+    const version = ++profileVersion
+    if (!client || !user.value) return
+    try {
+      const profile = await readTeacherProfile(client, user.value.id)
+      if (version !== profileVersion) return
+      teacherProfile.value = profile
+      profileUnavailable.value = false
+    } catch {
+      if (version !== profileVersion) return
+      teacherProfile.value = null
+      profileUnavailable.value = true
+    }
+  }
+
   const isMember = ref(false)
   const canEdit = computed(() => !cloudConfigured || Boolean(user.value && isMember.value))
   const ready = ref(!cloudConfigured)
@@ -47,6 +68,9 @@ export function useSchedule(firstDay: Date, isEditing: () => boolean) {
   }
 
   function resetAccount() {
+    profileVersion++
+    teacherProfile.value = null
+    profileUnavailable.value = false
     isMember.value = false
     // Never retain another account's progress while loading the next schedule.
     schedule.value = emptySchedule
@@ -69,6 +93,7 @@ export function useSchedule(firstDay: Date, isEditing: () => boolean) {
       const [updated, membership] = await Promise.all([
         readSchedule(client),
         user.value ? readScheduleMembership(client).catch(() => false) : false,
+        refreshTeacherProfile(),
       ])
       if (membership && version === accountVersion) {
         const progress = await readSessionProgress(client)
@@ -148,7 +173,8 @@ export function useSchedule(firstDay: Date, isEditing: () => boolean) {
   }
 
   return {
-    schedule, storageError, cloudConfigured, configurationError, user, authBusy, authError,
-    ready, canEdit, busy, saving, loadError, writeError, canImport, signIn, signOut, refresh, applyChange, importLocal,
+    teacherProfile, profileUnavailable, refreshTeacherProfile,
+    schedule, storageError, cloudConfigured, configurationError, ...auth,
+    ready, canEdit, busy, saving, loadError, writeError, canImport, refresh, applyChange, importLocal,
   }
 }

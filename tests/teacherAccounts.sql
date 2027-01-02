@@ -30,6 +30,10 @@ begin
   old_code := public.issue_teacher_app_invite(target)->>'code';
   invite := public.issue_teacher_app_invite(target,' Teacher@Example.test ');
   other := public.issue_teacher_app_invite(second_id);
+  assert has_function_privilege('anon', 'public.teacher_app_invite_available(text)', 'execute');
+  assert public.teacher_app_invite_available(invite->>'code');
+  assert not public.teacher_app_invite_available(old_code);
+  assert not public.teacher_app_invite_available('invalid');
   assert exists (select from public.teacher_invitations where teacher_id=target and revoked_at is not null);
   begin
     perform public.accept_teacher_app_invite(invite->>'code');
@@ -47,6 +51,7 @@ begin
     assert false, 'Replaced code accepted';
   exception when raise_exception then null; end;
   assert public.accept_teacher_app_invite(invite->>'code') = target;
+  assert not public.teacher_app_invite_available(invite->>'code');
   assert not public.is_schedule_member();
   assert (select count(id) from public.teachers) = 1;
   assert (select account_linked_at is not null from public.teachers where id=target);
@@ -80,6 +85,7 @@ begin
   invite := public.issue_teacher_app_invite(target);
   update public.teacher_invitations set created_at=now()-interval '8 days', expires_at=now()-interval '1 day'
     where id=(invite->>'id')::uuid;
+  assert not public.teacher_app_invite_available(invite->>'code');
   begin
     perform public.accept_teacher_app_invite(invite->>'code');
     assert false, 'Expired code accepted';

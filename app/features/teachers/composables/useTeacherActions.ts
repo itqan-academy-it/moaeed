@@ -20,7 +20,6 @@ export function useTeacherActions(props: TeacherActionsProps, editor: Ref<Teache
   const botName = useRuntimeConfig().public.telegramBotUsername.trim().replace(/^@/, '')
   const botConfigured = /^[A-Za-z0-9_]{5,32}$/.test(botName)
   const addedId = ref<string | null>(null)
-  const moreId = ref<string | null>(null)
   const confirmation = ref<Confirmation | null>(null)
   const invite = ref<Invite | null>(null)
   const inviteField = ref<HTMLInputElement | null>(null)
@@ -63,7 +62,6 @@ export function useTeacherActions(props: TeacherActionsProps, editor: Ref<Teache
       const { code, expires_at: expiresAt } = await issueTeacherInvite(client, teacher.id)
       invite.value = { teacherId: teacher.id, url: `https://t.me/${botName}?start=${code}`, expiresAt }
       confirmation.value = null
-      moreId.value = null
       await nextTick()
       inviteField.value?.focus()
       inviteField.value?.select()
@@ -74,7 +72,6 @@ export function useTeacherActions(props: TeacherActionsProps, editor: Ref<Teache
     confirmation.value = { teacherId: teacher.id, mode }
     error.value = ''
     notice.value = ''
-    moreId.value = null
   }
 
   function applyConfirmation(teacher: Teacher) {
@@ -92,7 +89,7 @@ export function useTeacherActions(props: TeacherActionsProps, editor: Ref<Teache
   }
 
   return {
-    botConfigured, addedId, moreId, confirmation, invite, inviteField, nameError, error, notice, busy,
+    botConfigured, addedId, confirmation, invite, inviteField, nameError, error, notice, busy,
     persistTeacher, createInvite, confirmChange, applyConfirmation,
   }
 }

@@ -5,4 +5,4 @@ export const dashboardRoutes = [
   { to: '/dashboard/settings', label: 'الإعدادات', local: false },
 ]
 
-export const shellPaths = ['/', '/login', '/dashboard', ...dashboardRoutes.map(route => route.to)]
+export const shellPaths = ['/', '/login', '/invite', '/my-sessions', '/dashboard', ...dashboardRoutes.map(route => route.to)]

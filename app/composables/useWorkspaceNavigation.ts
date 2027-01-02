@@ -7,9 +7,11 @@ export function useWorkspaceNavigation(workspace: ReturnType<typeof provideWorks
   const { state, dialogs } = workspace
   const { configurationError, cloudConfigured, ready, loadError, user, canEdit, saving } = state
   const access = useAccess()
+  const linkedTeacher = useTeacherAccess()
 
   // The first client navigation runs before the Supabase session is restored.
   watchEffect(() => {
+    linkedTeacher.value = Boolean(ready.value && user.value && state.teacherProfile.value)
     if (configurationError) access.value = 'unavailable'
     else if (!cloudConfigured) access.value = 'local'
     else if (!ready.value) access.value = loadError.value ? 'unavailable' : 'pending'
@@ -17,8 +19,8 @@ export function useWorkspaceNavigation(workspace: ReturnType<typeof provideWorks
     else access.value = canEdit.value ? 'editor' : 'viewer'
   })
 
-  watch([access, saving], () => {
-    const target = accessRedirect(route.value.path, access.value, route.value.query.redirect)
+  watch([access, saving, linkedTeacher], () => {
+    const target = accessRedirect(route.value.path, access.value, route.value.query.redirect, linkedTeacher.value)
     if (target && !saving.value) void router.replace(target)
   }, { immediate: true })
 

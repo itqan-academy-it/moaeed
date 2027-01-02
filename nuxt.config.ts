@@ -26,6 +26,7 @@ export default defineNuxtConfig({
     public: {
       supabaseUrl: process.env.SUPABASE_URL ?? '',
       supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY ?? '',
+      vapidPublicKey: process.env.VAPID_PUBLIC_KEY ?? '',
       telegramBotUsername: process.env.TELEGRAM_BOT_USERNAME ?? '',
     },
   },

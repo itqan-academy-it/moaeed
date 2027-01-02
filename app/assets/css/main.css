@@ -16,3 +16,35 @@
 :root {
   --ui-primary: #245a46;
 }
+
+
+.action-menu {
+  z-index: 60;
+  width: min(14rem, calc(100vw - 24px));
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 26px #153a301a, 0 2px 5px #153a300a;
+}
+.action-menu [data-slot="group"] { padding: 6px; }
+.action-menu [data-slot="item"] {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--forest);
+  text-align: start;
+  font-size: .95rem;
+  font-weight: 500;
+}
+.action-menu [data-slot="item"]::before { display: none; }
+.action-menu [data-slot="item"]:is(:hover, [data-highlighted]) { background: var(--accent-soft); }
+.action-menu [data-slot="item"]:focus-visible { outline-offset: -2px; }
+.action-menu [data-slot="item"].action-danger { color: #952f43; }
+.action-menu .action-danger:is(:hover, [data-highlighted]) { background: #fbeced; }

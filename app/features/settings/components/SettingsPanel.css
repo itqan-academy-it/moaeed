@@ -8,7 +8,7 @@
 .settings-switch button { min-width: 0; min-height: 44px; white-space: normal; }
 .reminder-settings { max-width: 42rem; }
 .reminder-settings form { max-width: 28rem; }
-.zone-form select { min-width: 0; max-width: 100%; }
+.zone-form .app-select { min-width: 0; max-width: 100%; }
 @container (max-width: 25rem) {
   .zone-form label, .zone-form .room-actions { flex-basis: 100%; }
   .zone-form .button, .reminder-settings .dialog-actions .button { flex: 1; }

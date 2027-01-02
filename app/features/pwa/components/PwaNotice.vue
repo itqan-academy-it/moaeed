@@ -8,7 +8,7 @@ const { modal } = dialogs
 const { online, installPrompt, install, update, applying, applyUpdate } = usePwa()
 const route = useRoute()
 const dismissed = ref(false)
-const showActions = computed(() => route.path === '/' && !modal.value && !dismissed.value)
+const showActions = computed(() => ['/', '/my-sessions'].includes(route.path) && !modal.value && !dismissed.value)
 watch(update, () => { dismissed.value = false })
 </script>
 

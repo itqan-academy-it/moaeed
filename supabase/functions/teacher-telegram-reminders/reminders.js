@@ -1,3 +1,4 @@
+import { sendPush } from './push.js'
 import { formatTime, roomUrl } from '../../../shared/utils/calendar.js'
 
 const dateFormatter = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: 'UTC' })
@@ -100,32 +101,52 @@ async function sendReminder(token, reminder, send) {
   }
 }
 
-export async function handleTeacherReminders(request, { secret, token, webhookUrl, claim, finish, send = fetch }) {
+async function drain(queue, deadline) {
+  for (let count = 0; count < 25 && Date.now() < deadline; count++) {
+    const reminder = await queue.claim()
+    if (!reminder) break
+    let result
+    try {
+      result = await queue.deliver(reminder)
+    } catch (error) {
+      const reason = transportFailure(error)
+      result = { status: ['dns', 'refused'].includes(reason) ? 'retry' : 'uncertain', reason }
+    }
+    if (result.status === 'expired') await queue.expire(reminder.attempt_id)
+    else await queue.finish(reminder.attempt_id, result.status, result.retrySeconds ?? 60)
+    if (result.reason) console.warn('Teacher reminder', queue.name, result.status, result.reason)
+    if (queue.name === 'telegram' && result.retrySeconds) break
+  }
+}
+
+export async function handleTeacherReminders(request, { secret, token, webhookUrl, claim, finish, push, send = fetch }) {
   if (request.method !== 'POST') return new Response(null, { status: 405 })
   if (!secret || request.headers.get('Authorization') !== `Bearer ${secret}`) return new Response(null, { status: 403 })
   token = token?.trim()
-  if (!/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)) {
+  const telegramReady = /^\d+:[A-Za-z0-9_-]{20,}$/.test(token)
+  const check = new URL(request.url).searchParams.get('check')
+  if (!telegramReady && (!push || check !== null)) {
     console.error('Telegram bot token is missing or malformed')
     return Response.json({ error: 'invalid_token_format' }, { status: 503 })
   }
-  const check = new URL(request.url).searchParams.get('check')
   if (check !== null) {
     return check === 'telegram' ? checkTelegram(token, webhookUrl, send) : new Response(null, { status: 400 })
   }
 
   const deadline = Date.now() + 40_000
-  try {
-    for (let count = 0; count < 25 && Date.now() < deadline; count++) {
-      const reminder = await claim()
-      if (!reminder) break
-      const result = await sendReminder(token, reminder, send)
-      await finish(reminder.attempt_id, result.status, result.retrySeconds ?? 60)
-      if (result.reason) console.warn('Teacher reminder', result.status, result.reason)
-      if (result.retrySeconds) break
-    }
-    return new Response(null, { status: 204 })
-  } catch {
+  const workers = []
+  if (telegramReady) workers.push(drain({
+    name: 'telegram', claim, finish, deliver: reminder => sendReminder(token, reminder, send),
+  }, deadline))
+  if (push) workers.push(drain({
+    name: 'push', claim: push.claim, expire: push.expire, finish,
+    deliver: reminder => sendPush(reminder, push.prepare, send),
+  }, deadline))
+
+  const results = await Promise.allSettled(workers)
+  if (results.some(result => result.status === 'rejected')) {
     console.error('Teacher reminder queue could not be processed')
     return new Response(null, { status: 503 })
   }
+  return new Response(null, { status: 204 })
 }

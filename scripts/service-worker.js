@@ -37,3 +37,31 @@ self.addEventListener('fetch', event => {
     (await cache.match(path)) ?? fetch(request)
   ))
 })
+
+self.addEventListener('push', event => {
+  let payload
+  try {
+    payload = event.data?.json()
+  } catch {
+    // Still show a visible notification when an older sender uses another format.
+  }
+  const title = typeof payload?.title === 'string' && payload.title ? payload.title : 'أكاديمية إتقان'
+  event.waitUntil(self.registration.showNotification(title, {
+    body: typeof payload?.body === 'string' ? payload.body : 'لديك تذكير جديد. افتح حلقاتي لمعرفة التفاصيل.',
+    icon: '/itqan-logo.png',
+    lang: 'ar',
+    dir: 'rtl',
+    tag: typeof payload?.tag === 'string' ? payload.tag : undefined,
+  }))
+})
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  event.waitUntil((async () => {
+    const target = new URL('/my-sessions', self.location.origin).href
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const existing = windows.find(client => client.url === target)
+    if (existing) return existing.focus()
+    return self.clients.openWindow(target)
+  })())
+})

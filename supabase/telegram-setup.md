@@ -1,5 +1,7 @@
 # Telegram reminders for teachers
 
+Before deploying the current worker, apply the [unified reminder migration](teacher-accounts.md#sending-telegram-and-web-push-reminders). The same worker also sends Web Push when configured.
+
 Use the existing Itqan bot and the Supabase project used by the website. The reminder migration removes the daily schedule Cron job and installs `teacher-telegram-reminders`, which checks for due reminders every minute. The old function returns HTTP 410 if you redeploy it.
 
 1. Check the project ref against the website’s `SUPABASE_URL`. With Supabase CLI v3, deploy the worker with `supabase functions deploy teacher-telegram-reminders --remote=<project-ref> --no-verify-jwt`. The worker verifies its own bearer secret.

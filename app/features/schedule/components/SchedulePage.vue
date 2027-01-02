@@ -11,7 +11,7 @@ import { useWorkspace } from '~/composables/useWorkspace.ts'
 const { state, calendar, dialogs } = useWorkspace()
 const {
   busy, ready, canEdit, canImport, user, roomOptions, browserZoneLabel, cloudConfigured,
-  configurationError, storageError, loadError, authError, refresh,
+  configurationError, storageError, loadError, authError, refresh, profileUnavailable,
 } = state
 const { openModal, openSessionModal, openForm, openDay } = dialogs
 const {
@@ -49,7 +49,7 @@ function openShareDay(day) {
     </section>
   </main>
 
-  <main v-else class="workspace">
+  <main v-else class="workspace schedule-page">
     <div class="page-heading">
       <div class="hero-art" aria-hidden="true">
         <img :src="quranStudyHero" alt="" fetchpriority="high" />
@@ -67,6 +67,10 @@ function openShareDay(day) {
       </div>
     </div>
 
+    <p v-if="user && profileUnavailable" role="alert" class="storage-error">
+      تعذّر التحقق من حساب المعلّم.
+      <AppButton type="button" tone="secondary" :disabled="busy" @click="refresh">إعادة المحاولة</AppButton>
+    </p>
     <p v-if="storageError" class="storage-error" role="status">تعذّر حفظ التغييرات في هذا المتصفح.</p>
     <p v-if="loadError || (user && authError)" class="storage-error" role="alert">{{ loadError || authError }}</p>
 

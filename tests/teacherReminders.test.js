@@ -148,3 +148,66 @@ test('connection failures can retry but an ambiguous send is not repeated or log
   }
   for (const call of log.mock.calls) assert.equal(call.arguments.join(' ').includes(token), false)
 })
+
+const pushLesson = {
+  ...lesson, session_id: 's', starts_at: '2030-01-01T10:00:00Z', reminder_kind: 'start',
+  endpoint: 'https://fcm.googleapis.com/test/device', p256dh: 'key', auth: 'secret',
+  expires_at: new Date(Date.now() + 120000).toISOString(), notes: 'private',
+}
+
+test('a Telegram rate limit does not block devices, retries or expired endpoint cleanup', async () => {
+  const telegram = [{ ...lesson, attempt_id: 'telegram' }]
+  const devices = ['one', 'two', 'three'].map(attempt_id => ({ ...pushLesson, attempt_id }))
+  const responses = [201, 410, 503]
+  const outcomes = {}
+  const response = await handleTeacherReminders(request(), {
+    token, secret: 'fixture', claim: () => telegram.shift(),
+    finish: (id, status, seconds) => { outcomes[id] = [status, seconds] },
+    push: {
+      claim: () => devices.shift(),
+      expire: id => { outcomes[id] = ['expired'] },
+      prepare(subscription, payload, ttl) {
+        assert.equal(subscription.endpoint, pushLesson.endpoint)
+        assert.ok(ttl > 0 && ttl <= 120)
+        assert.equal(payload.includes('private'), false)
+        assert.equal(payload.includes(lesson.meeting_url), false)
+        assert.match(JSON.parse(payload).title, /الآن/)
+        return { headers: {}, body: 'encrypted' }
+      },
+    },
+    send: async (url, options) => {
+      if (url.startsWith('https://api.telegram.org/')) {
+        return Response.json({ ok: false, error_code: 429, parameters: { retry_after: 95 } })
+      }
+      assert.equal(options.redirect, 'error')
+      assert.equal(options.body, 'encrypted')
+      return new Response(null, { status: responses.shift(), headers: { 'Retry-After': '75' } })
+    },
+  })
+  assert.equal(response.status, 204)
+  assert.deepEqual(outcomes, {
+    telegram: ['retry', 95], one: ['sent', 60], two: ['expired'], three: ['retry', 75],
+  })
+})
+
+test('push works without Telegram and rejects foreign endpoints, late messages and ambiguous retries', async t => {
+  t.mock.method(console, 'warn', () => {})
+  const queue = [
+    { ...pushLesson, attempt_id: 'foreign', endpoint: 'https://fcm.googleapis.com.example.test/device' },
+    { ...pushLesson, attempt_id: 'late', expires_at: new Date(0).toISOString() },
+    { ...pushLesson, attempt_id: 'timeout' },
+  ]
+  let calls = 0
+  const outcomes = {}
+  const options = {
+    secret: 'fixture',
+    push: { claim: () => queue.shift(), prepare: () => ({}) },
+    finish: (id, status) => { outcomes[id] = status },
+    send: async () => { calls++; throw new DOMException('timeout', 'TimeoutError') },
+  }
+  assert.equal((await handleTeacherReminders(request('', 'bad'), options)).status, 403)
+  assert.equal(queue.length, 3)
+  assert.equal((await handleTeacherReminders(request(), options)).status, 204)
+  assert.equal(calls, 1)
+  assert.deepEqual(outcomes, { foreign: 'failed', late: 'failed', timeout: 'uncertain' })
+})

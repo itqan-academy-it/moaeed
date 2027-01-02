@@ -1,10 +1,9 @@
 <script setup>
 import { ref } from 'vue'
-import { ChevronDown } from 'lucide-vue-next'
 import { endDayLabel, formatTime, longDate, sessionColors } from '#shared/utils/calendar.js'
 import { pendingTeacherLabel } from '../utils/labels.ts'
 
-defineProps({
+const props = defineProps({
   selected: Object,
   draftTiming: Object,
   teachers: Array,
@@ -23,6 +22,22 @@ defineEmits(['save', 'cancel', 'retry'])
 
 const draft = defineModel('draft', { type: Object, required: true })
 const formError = defineModel('error', { type: String, required: true })
+const roomItems = computed(() => [
+  { label: 'بدون غرفة', value: '' },
+  ...props.roomOptions.map(room => ({ label: room, value: room })),
+])
+const teacherItems = computed(() => {
+  const { selected, teachers } = props
+  const current = draft.value.teacher && !selected?.teacherId
+  const items = teachers.map(teacher => ({ label: teacher.name, value: teacher.id }))
+  if (selected?.teacherId && !teachers.some(teacher => teacher.id === selected.teacherId)) {
+    items.unshift({ label: selected.teacher, value: selected.teacherId })
+  }
+  return [
+    { label: current ? `${draft.value.teacher} (الاسم الحالي)` : 'اختر معلّمًا', value: null, disabled: !current },
+    ...items,
+  ]
+})
 const sessionTitle = ref(null)
 defineExpose({ focus: () => sessionTitle.value?.inputRef?.focus() })
 </script>
@@ -44,10 +59,8 @@ defineExpose({ focus: () => sessionTitle.value?.inputRef?.focus() })
           <span aria-hidden="true">:</span>
           <input v-model="draft.start.minute" type="number" aria-label="دقائق البدء" min="0"
             max="59" required />
-          <select v-model="draft.start.period" aria-label="فترة البدء">
-            <option value="am">ص</option>
-            <option value="pm">م</option>
-          </select>
+          <AppSelect v-model="draft.start.period" aria-label="فترة البدء"
+            :items="[{ label: 'ص', value: 'am' }, { label: 'م', value: 'pm' }]" />
         </div>
       </fieldset>
       <fieldset class="time-field">
@@ -64,18 +77,8 @@ defineExpose({ focus: () => sessionTitle.value?.inputRef?.focus() })
     </div>
     <div class="teacher-field">
       <label>المعلّم
-        <span v-if="cloudConfigured" class="select-field">
-          <select v-model="draft.teacherId" :disabled="draft.teacherPending">
-            <option :value="null" :disabled="!draft.teacher || Boolean(selected?.teacherId)">
-              {{ draft.teacher && !selected?.teacherId ? `${draft.teacher} (الاسم الحالي)` : 'اختر معلّمًا' }}
-            </option>
-            <option v-if="selected?.teacherId && !teachers.some(teacher => teacher.id === selected.teacherId)" :value="selected.teacherId">
-              {{ selected.teacher }}
-            </option>
-            <option v-for="teacher in teachers" :key="teacher.id" :value="teacher.id">{{ teacher.name }}</option>
-          </select>
-          <ChevronDown :size="16" aria-hidden="true" />
-        </span>
+        <AppSelect v-if="cloudConfigured" v-model="draft.teacherId" :items="teacherItems"
+          :disabled="draft.teacherPending" aria-label="المعلّم" />
         <UInput class="w-full" v-else v-model="draft.teacher" :required="!draft.teacherPending" :disabled="draft.teacherPending"
           maxlength="100" placeholder="اسم المعلّم" />
       </label>
@@ -90,22 +93,12 @@ defineExpose({ focus: () => sessionTitle.value?.inputRef?.focus() })
     </div>
     <label>المشرف<UInput class="w-full" v-model="draft.coordinator" maxlength="100" placeholder="اسم المشرف (اختياري)" /></label>
     <label>الغرفة
-      <span class="select-field">
-        <select v-model="draft.room">
-          <option value="">بدون غرفة</option>
-          <option v-for="room in roomOptions" :key="room" :value="room">{{ room }}</option>
-        </select>
-        <ChevronDown :size="16" aria-hidden="true" />
-      </span>
+      <AppSelect v-model="draft.room" :items="roomItems" aria-label="الغرفة" />
     </label>
     <label>لون البطاقة
-      <span class="select-field color-field" :data-color="draft.color">
-        <select v-model="draft.color">
-          <option v-for="color in sessionColors" :key="color.value" :value="color.value">{{ color.label }}</option>
-        </select>
-        <span class="color-swatch" aria-hidden="true"></span>
-        <ChevronDown :size="16" aria-hidden="true" />
-      </span>
+      <AppSelect v-model="draft.color" :items="sessionColors" :data-color="draft.color" aria-label="لون البطاقة">
+        <template #leading><span class="color-swatch" aria-hidden="true"></span></template>
+      </AppSelect>
     </label>
     <label class="full-field">رابط الغرفة<UInput class="w-full" v-model="draft.link" type="url" dir="ltr" placeholder="https://"
         required /></label>

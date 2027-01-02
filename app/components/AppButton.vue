@@ -4,7 +4,6 @@ const styles = {
   secondary: { color: 'neutral', variant: 'ghost' },
   danger: { color: 'error', variant: 'soft' },
   'reset-progress': { color: 'error', variant: 'ghost' },
-  'account-button': { color: 'neutral', variant: 'ghost' },
 } as const
 
 const { tone = 'primary' } = defineProps<{ tone?: keyof typeof styles }>()

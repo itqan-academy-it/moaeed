@@ -2,7 +2,7 @@
 
 ## Nuxt entry point
 
-The application uses Nuxt 4 with client-side rendering only. `app/app.vue` supplies the Arabic Nuxt UI locale and mounts the existing Vue schedule. `nuxt.config.ts` sets RTL direction, document metadata and the three public build settings from `.env.example`. Each feature lives under `app/features/` and owns its components, composables and services.
+The application uses Nuxt 4 with client-side rendering only. `app/app.vue` supplies the Arabic Nuxt UI locale and mounts the existing Vue schedule. `nuxt.config.ts` sets RTL direction, document metadata and the public build settings from `.env.example`. Each feature lives under `app/features/` and owns its components, composables and services.
 
 Use Node 24 and `npm ci` for a clean checkout. The development dependencies also include a local Node 24 runtime for npm scripts. Run `npm run dev` locally, `npm run typecheck` for TypeScript, and `npm test` for the Node tests. Run `npm run build` to generate static files in `.output/public/`. Deploy that directory with a fallback to `index.html` for client-side navigation.
 
@@ -18,7 +18,7 @@ After a schema change, sign in to the Supabase CLI and run `npm run db:types`, t
 
 ### Client-side routes
 
-`app/components/ScheduleWorkspace.vue` keeps the calendar, session and schedule alive across page changes. The default layout serves the public calendar at `/` and the account form at `/login`. Management opens at `/dashboard/rooms`. The legacy `/dashboard` URL is an alias for rooms. Editors can switch to teachers and settings from the dashboard layout. Feature modules own the forms and panels. Calendar actions still use dialogs.
+`app/components/ScheduleWorkspace.vue` keeps the calendar, session and schedule alive across page changes. The default layout serves the public calendar at `/` and the account form at `/login`. Management opens at `/dashboard/rooms`. The legacy `/dashboard` URL is an alias for rooms. The shared right sidebar in `app/components/AppSidebar.vue` gives editors direct links to the calendar, rooms, teachers and settings. Below 1200px the header opens the same links in a Nuxt UI drawer. Local mode shows the calendar and rooms. Feature modules own the forms and panels. Calendar actions still use dialogs.
 
 `app/middleware/access.global.ts` and `app/composables/useWorkspaceNavigation.ts` share the redirect rules in `app/features/auth/access.ts`. On direct entry the dashboard waits for session and membership resolution before mounting its page. Local mode allows only room management. Supabase policies enforce data access. Static hosting must serve the SPA entry point for direct route requests.
 
@@ -37,6 +37,8 @@ After a schema change, sign in to the Supabase CLI and run `npm run db:types`, t
 | `reminders` | Teacher reminder settings |
 | `settings` | Switching between reminders and time zone settings |
 | `sharing` | WhatsApp message formatting and copying |
+| `teacher-portal` | Linked teacher profile, personal schedule and countdowns at `/my-sessions` |
+| `notifications` | Teacher device permission, subscription registration and sign-out cleanup |
 | `pwa` | Installation prompts, connection status and worker updates |
 
 ## File conventions
@@ -56,7 +58,7 @@ Keep feature-only styles next to the owning Vue component and load them with a s
 
 ## Nuxt UI controls
 
-Use `AppButton` for feature actions. It forwards attributes and events to `UButton` and defaults to the primary action. Set `type="submit"` explicitly for form submission. Use `UInput` for text fields and focus its exposed `inputRef` when opening an editor. Keep native date, time and selection controls where the calendar relies on their browser behavior.
+Use `AppButton` for feature actions. It forwards attributes and events to `UButton` and defaults to the primary action. Set `type="submit"` explicitly for form submission. Use `UInput` for text fields and focus its exposed `inputRef` when opening an editor. Use `AppSelect` for choices and `UDropdownMenu` for actions. The select wraps Nuxt UI’s `USelect` and preserves numeric offsets, null filters and empty room names. Date and numeric time inputs use native browser controls.
 
 ## Adding a dialog
 

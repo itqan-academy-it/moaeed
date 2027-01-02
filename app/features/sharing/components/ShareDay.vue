@@ -15,6 +15,9 @@ const props = defineProps({
 })
 
 const { dayToShare, user, weeklySessions, timeZones, canEdit } = toRefs(props)
+const zoneItems = computed(() => timeZones.value.map(zone => ({
+  value: zone.id, label: zoneOption(zone, dayToShare.value.date),
+})))
 const messageZoneId = ref('')
 const includeNotes = ref(false)
 const includeStatus = ref(false)
@@ -49,10 +52,8 @@ async function copyWhatsAppMessage() {
   <p class="share-date">{{ longDate(dayToShare.date, dateCalendar) }}</p>
   <div v-if="timeZones.length" class="room-form message-zone">
     <label>بأي توقيت تظهر المواعيد للناس في الرسالة؟
-      <select v-model="messageZoneId" required>
-        <option disabled value="">اختر توقيت الرسالة</option>
-        <option v-for="zone in timeZones" :key="zone.id" :value="zone.id">{{ zoneOption(zone, dayToShare.date) }}</option>
-      </select>
+      <AppSelect v-model="messageZoneId" :items="zoneItems" placeholder="اختر توقيت الرسالة"
+        aria-label="توقيت الرسالة" required />
     </label>
   </div>
   <fieldset v-if="canEdit && timeZones.length" class="share-options">

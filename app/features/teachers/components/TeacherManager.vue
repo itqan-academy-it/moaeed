@@ -1,10 +1,13 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import {
-  BellOff, BellRing, Check, ChevronDown, Copy, Ellipsis, Globe2, Link2, Pencil, Plus,
-  RefreshCw, Search, Send, Trash2, Unplug, UserRound, UsersRound, X,
+  BellOff, BellRing, Check, Copy, Globe2, Link2, Plus,
+  RefreshCw, Search, Send, UserRound, UsersRound, X,
 } from 'lucide-vue-next'
 import { normalizeName } from '#shared/utils/calendar.js'
+import AppInvitationDialog from '~/features/teacher-invitations/components/AppInvitationDialog.vue'
+import { useTeacherAccounts } from '~/features/teacher-invitations/composables/useTeacherAccounts'
+import TeacherActionsMenu from './TeacherActionsMenu.vue'
 import { useTeacherActions } from '../composables/useTeacherActions.ts'
 import { defaultTeacherTimeZone, zoneOption } from '#shared/utils/timeZones.js'
 
@@ -16,6 +19,15 @@ const props = defineProps({
   reload: { type: Function, required: true },
 })
 
+const { accounts, unavailable, status, refreshAccounts } = useTeacherAccounts(() => props.teachers)
+const appTeacher = ref(null)
+const accountLabels = {
+  linked: 'حساب التطبيق مرتبط',
+  pending: 'دعوة التطبيق قيد الانتظار',
+  expired: 'انتهت دعوة التطبيق',
+  none: 'حساب التطبيق غير مرتبط',
+}
+
 const inviteDate = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })
 const zoneLabels = computed(() => new Map(props.timeZones.map(zone => [zone.id, zoneOption(zone)])))
 const initialZone = computed(() => props.timeZones.find(zone => zone.iana_name === defaultTeacherTimeZone)?.id
@@ -24,11 +36,11 @@ const editor = defineModel('editor', { type: Object, default: null })
 const saving = defineModel('saving', { type: Boolean, required: true })
 const nameField = ref(null)
 const addButton = ref(null)
-const editButtons = ref([])
+const actionMenus = new Map()
 const searchField = ref(null)
 const search = ref('')
 const {
-  botConfigured, addedId, moreId, confirmation, invite, inviteField, nameError, error, notice, busy,
+  botConfigured, addedId, confirmation, invite, inviteField, nameError, error, notice, busy,
   persistTeacher, createInvite, confirmChange, applyConfirmation,
 } = useTeacherActions(props, editor, saving)
 const visibleTeachers = computed(() => {
@@ -72,12 +84,40 @@ async function showDirectory(id) {
   editor.value = null
   error.value = ''
   await nextTick()
-  const target = editButtons.value.find(button => button.$el.dataset.id === id) ?? addButton.value
-  target?.$el.focus()
+  const menu = actionMenus.get(id)
+  if (menu) menu.focus()
+  else addButton.value?.$el.focus()
+}
+
+const zoneItems = computed(() => props.timeZones.map(zone => ({
+  label: zoneLabels.value.get(zone.id), value: zone.id,
+})))
+
+function teacherActions(teacher) {
+  const actions = [{ slot: 'edit', label: 'تعديل بيانات المعلّم', onSelect: () => openEditor(teacher) }]
+  const account = status(teacher.id)
+  if (account && account !== 'linked') {
+    actions.push({
+      slot: 'invite',
+      label: account === 'pending' ? 'إدارة دعوة التطبيق' : 'دعوة إلى التطبيق',
+      onSelect: () => { appTeacher.value = teacher },
+    })
+  }
+  if (teacher.telegram_linked_at || hasPendingInvite(teacher)) {
+    actions.push({
+      slot: 'unlink',
+      label: teacher.telegram_linked_at ? 'فصل تيليجرام' : 'إلغاء دعوة تيليجرام',
+      onSelect: () => confirmChange(teacher, 'unlink'),
+    })
+  }
+  actions.push({
+    slot: 'remove', label: 'حذف المعلّم', color: 'error', class: 'action-danger',
+    onSelect: () => confirmChange(teacher, 'delete'),
+  })
+  return actions
 }
 
 function resetDirectoryActions() {
-  moreId.value = null
   confirmation.value = null
   notice.value = ''
   error.value = ''
@@ -135,13 +175,8 @@ async function copyInvite() {
     </div>
     <label class="teacher-field-label">
       المنطقة الزمنية للمعلّم
-      <span class="select-field">
-        <select v-model="editor.timeZone" :disabled="busy || !timeZones.length" required>
-          <option v-if="!zoneLabels.has(editor.timeZone)" disabled :value="editor.timeZone">اختر توقيتًا</option>
-          <option v-for="zone in timeZones" :key="zone.id" :value="zone.id">{{ zoneLabels.get(zone.id) }}</option>
-        </select>
-        <ChevronDown :size="18" aria-hidden="true" />
-      </span>
+      <AppSelect v-model="editor.timeZone" :items="zoneItems" placeholder="اختر توقيتًا"
+        aria-label="المنطقة الزمنية للمعلّم" :disabled="busy || !timeZones.length" required />
       <span v-if="!timeZones.length" class="form-error">أضف توقيتًا من الإعدادات أولًا.</span>
     </label>
     <label class="teacher-alert-option">
@@ -164,6 +199,12 @@ async function copyInvite() {
   </form>
 
   <div v-else class="teacher-directory">
+    <AppInvitationDialog v-if="appTeacher" :teacher="appTeacher" v-model:saving="saving"
+      :invitation="accounts.get(appTeacher.id)?.teacher_invitations[0]"
+      @close="appTeacher = null" @changed="refreshAccounts" />
+    <p v-if="unavailable" role="status" class="teacher-hint">
+      تعذّر تحميل حسابات التطبيق. حدّث القائمة للمحاولة مرة أخرى.
+    </p>
     <div class="teacher-directory-toolbar">
       <AppButton ref="addButton" type="button" :disabled="busy" @click="openEditor()">
         <Plus :size="18" aria-hidden="true" /> إضافة معلّم
@@ -207,7 +248,7 @@ async function copyInvite() {
         <div v-if="confirmation?.teacherId === teacher.id" class="teacher-confirm">
           <template v-if="confirmation.mode === 'delete'">
             <strong>حذف المعلّم «{{ teacher.name }}»؟</strong>
-            <p class="teacher-hint">سيبقى اسمه وتوقيت الحلقات في الجدول، ويُلغى ربط تيليجرام والدعوة.</p>
+            <p class="teacher-hint">سيبقى اسمه وتوقيت الحلقات في الجدول، وتُلغى الدعوات وروابط الحساب وتيليجرام.</p>
           </template>
           <strong v-else>{{ teacher.telegram_linked_at ? 'فصل حساب تيليجرام عن' : 'إلغاء دعوة تيليجرام لـ' }} «{{ teacher.name }}»؟</strong>
           <div class="room-actions">
@@ -224,19 +265,16 @@ async function copyInvite() {
               <strong>{{ teacher.name }}</strong>
               <span class="teacher-hint"><Globe2 :size="14" aria-hidden="true" /> {{ zoneLabels.get(teacher.time_zone) ?? teacher.time_zone }}</span>
             </div>
-            <AppButton ref="editButtons" :data-id="teacher.id" type="button" tone="secondary" class="teacher-edit"
-              :disabled="busy" :aria-label="`تعديل ${teacher.name}`" @click="openEditor(teacher)">
-              <Pencil :size="15" aria-hidden="true" /> تعديل
-            </AppButton>
-            <button type="button" class="icon-button teacher-more" :aria-label="`خيارات إضافية للمعلّم ${teacher.name}`"
-              :aria-expanded="moreId === teacher.id" :disabled="busy" @click="moreId = moreId === teacher.id ? null : teacher.id">
-              <Ellipsis :size="20" aria-hidden="true" />
-            </button>
+            <TeacherActionsMenu :ref="menu => menu ? actionMenus.set(teacher.id, menu) : actionMenus.delete(teacher.id)"
+              :name="teacher.name" :items="teacherActions(teacher)" :disabled="busy" />
           </div>
           <div class="teacher-status-line">
+            <span v-if="status(teacher.id)" :class="{ 'teacher-connected': status(teacher.id) === 'linked' }">
+              <UserRound :size="15" aria-hidden="true" /> {{ accountLabels[status(teacher.id)] }}
+            </span>
             <span :class="{ 'teacher-connected': teacher.telegram_linked_at }">
               <Send :size="15" aria-hidden="true" />
-              {{ teacher.telegram_linked_at ? 'تيليجرام مرتبط' : hasPendingInvite(teacher) ? 'بانتظار تفعيل الدعوة' : 'تيليجرام غير مرتبط' }}
+              {{ teacher.telegram_linked_at ? 'تيليجرام مرتبط' : hasPendingInvite(teacher) ? 'دعوة تيليجرام قيد الانتظار' : 'تيليجرام غير مرتبط' }}
             </span>
             <span v-if="teacher.telegram_linked_at || !teacher.alerts_enabled" :class="{ 'alerts-paused': !teacher.alerts_enabled }">
               <BellRing v-if="teacher.alerts_enabled" :size="15" aria-hidden="true" />
@@ -246,17 +284,8 @@ async function copyInvite() {
             <button v-if="!teacher.telegram_linked_at && botConfigured && currentInvite?.teacherId !== teacher.id"
               type="button" class="teacher-invite-link" :disabled="busy" @click="createInvite(teacher)"
               :title="hasPendingInvite(teacher) ? 'إنشاء دعوة جديدة يلغي الرابط السابق' : undefined">
-              <Link2 :size="17" aria-hidden="true" /> {{ hasPendingInvite(teacher) ? 'تجديد رابط الدعوة' : 'إنشاء رابط دعوة' }}
+              <Link2 :size="17" aria-hidden="true" /> {{ hasPendingInvite(teacher) ? 'تجديد دعوة تيليجرام' : 'دعوة إلى تيليجرام' }}
             </button>
-          </div>
-          <div v-if="moreId === teacher.id" class="room-actions teacher-extra">
-            <AppButton v-if="teacher.telegram_linked_at || hasPendingInvite(teacher)" type="button" tone="secondary"
-              :disabled="busy" @click="confirmChange(teacher, 'unlink')">
-              <Unplug :size="15" /> {{ teacher.telegram_linked_at ? 'فصل تيليجرام' : 'إلغاء الدعوة' }}
-            </AppButton>
-            <AppButton type="button" tone="danger" :disabled="busy" @click="confirmChange(teacher, 'delete')">
-              <Trash2 :size="15" /> حذف المعلّم
-            </AppButton>
           </div>
         </div>
       </li>
