@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { shellPaths } from '../shared/utils/appRoutes.js'
 
 export async function buildWorker(root) {
@@ -19,9 +18,4 @@ export async function buildWorker(root) {
   const source = worker.replace('__VERSION__', version).replace('__ASSETS__', JSON.stringify(assets))
   await writeFile(join(root, 'sw.js'), source)
   return assets
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const assets = await buildWorker('.output/public')
-  console.log('Generated service worker for', assets.length, 'static assets')
 }

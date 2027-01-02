@@ -1,6 +1,17 @@
+import { buildWorker } from './scripts/build-pwa.mjs'
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-07-01',
   ssr: false,
+  nitro: {
+    hooks: {
+      async compiled(nitro) {
+        if (nitro.options.dev || !nitro.options.static) return
+        const assets = await buildWorker(nitro.options.output.publicDir)
+        console.log('Generated service worker for', assets.length, 'static assets')
+      },
+    },
+  },
   modules: ['@nuxt/ui'],
   ui: {
     colorMode: false,

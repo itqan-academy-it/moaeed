@@ -4,7 +4,7 @@
 
 The application uses Nuxt 4 with client-side rendering only. `app/app.vue` supplies the Arabic Nuxt UI locale and mounts the existing Vue schedule. `nuxt.config.ts` sets RTL direction, document metadata and the public build settings from `.env.example`. Each feature lives under `app/features/` and owns its components, composables and services.
 
-Use Node 24 and `npm ci` for a clean checkout. The development dependencies also include a local Node 24 runtime for npm scripts. Run `npm run dev` locally, `npm run typecheck` for TypeScript, and `npm test` for the Node tests. Run `npm run build` to generate static files in `.output/public/`. Deploy that directory with a fallback to `index.html` for client-side navigation.
+Use Node 24 and `npm ci` for a clean checkout. The development dependencies also include a local Node 24 runtime for npm scripts. Run `npm run dev` locally, `npm run typecheck` for TypeScript, and `npm test` for the Node tests. Run `npm run build` to generate static files in `.output/public/` locally. Vercel uses `.vercel/output/static/` with its static preset. The Nitro build hook writes `sw.js` into the active preset’s public directory. Deploy that directory with a fallback to `index.html` for client-side navigation.
 
 `app/assets/css/main.css` loads local font files, Tailwind's theme and utilities, and Nuxt UI. Tailwind Preflight is omitted to preserve the existing browser defaults used by `app/assets/css/schedule.css`.
 
@@ -83,5 +83,5 @@ The calendar shows an install button when the browser offers installation. On iO
 
 1. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` together for a shared schedule. Leave both unset for browser-local mode. Set `TELEGRAM_BOT_USERNAME` for teacher invitations. These values are public in the generated files. Keep service-role keys and bot tokens out of the frontend.
 2. Run `npm ci` followed by `npm run build`. The npm build step generates the service worker after Nuxt generates the static files. Rebuild after changing configuration.
-3. Publish `.output/public/` as one release. Serve `/sw.js` as JavaScript with `Cache-Control: no-cache`, and revalidate HTML, the manifest and `/_nuxt/builds/latest.json`. Reserve long-lived immutable caching for fingerprinted assets. Missing JavaScript and CSS files should return 404.
+3. Publish the generated public directory as one release. Serve `/sw.js` as JavaScript with `Cache-Control: no-cache`, and revalidate HTML, the manifest and `/_nuxt/builds/latest.json`. Reserve long-lived immutable caching for fingerprinted assets. Missing JavaScript and CSS files should return 404.
 4. Check direct loads of `/login` and `/dashboard/rooms`, signed-out redirects and editor access. Once the worker is active, reopen the calendar offline and verify the connection notice. Reconnect and check that the schedule refreshes. On the next release confirm the update prompt appears on the calendar.
