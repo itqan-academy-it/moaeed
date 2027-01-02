@@ -131,6 +131,51 @@ export type Database = {
           },
         ]
       }
+      teacher_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          teacher_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          teacher_id: string
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          teacher_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_invitations_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teacher_reminder_delivery: {
         Row: {
           attempt_id: string
@@ -201,6 +246,7 @@ export type Database = {
       }
       teachers: {
         Row: {
+          account_linked_at: string | null
           alerts_enabled: boolean
           id: string
           name: string
@@ -209,9 +255,11 @@ export type Database = {
           telegram_invite_hash: string | null
           telegram_linked_at: string | null
           time_zone: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          account_linked_at?: string | null
           alerts_enabled?: boolean
           id?: string
           name: string
@@ -220,8 +268,10 @@ export type Database = {
           telegram_invite_hash?: string | null
           telegram_linked_at?: string | null
           time_zone?: string
+          user_id?: string | null
         }
         Update: {
+          account_linked_at?: string | null
           alerts_enabled?: boolean
           id?: string
           name?: string
@@ -230,6 +280,7 @@ export type Database = {
           telegram_invite_hash?: string | null
           telegram_linked_at?: string | null
           time_zone?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -290,6 +341,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_teacher_app_invite: { Args: { p_code: string }; Returns: string }
+      issue_teacher_app_invite: {
+        Args: { p_email?: string; p_teacher_id: string }
+        Returns: Json
+      }
+      revoke_teacher_app_invite: { Args: { p_invitation_id: string }; Returns: undefined }
       claim_teacher_reminder: {
         Args: Record<PropertyKey, never>
         Returns: Json
