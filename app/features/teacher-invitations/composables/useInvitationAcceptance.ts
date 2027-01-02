@@ -1,17 +1,30 @@
+import { prepareEmailReturn, resumeInvitation, validInvite } from '../services/emailReturn'
 import { errorCode } from '~/services/supabase'
 import { acceptAppInvite, checkAppInvite } from '../services/api'
 
-type Step = 'checking' | 'invalid' | 'unavailable' | 'confirm' | 'accepted'
+type Step = 'checking' | 'return' | 'invalid' | 'unavailable' | 'confirm' | 'accepted'
 
 export function useInvitationAcceptance() {
   const { client } = useSupabase()
-  const { user, authBusy, authError, saving, refreshTeacherProfile } = useWorkspace().state
+  const { user, authReady, authBusy, authError, saving, refreshTeacherProfile } = useWorkspace().state
   const route = useRoute()
   const router = useRouter()
   const step = ref<Step>('checking')
   const failure = ref('')
   const code = computed(() => new URLSearchParams(route.hash.slice(1)).get('code') ?? '')
   let revision = 0
+  let pending: ReturnType<typeof prepareEmailReturn> | undefined
+
+  function invitationRedirect() {
+    pending?.close()
+    pending = prepareEmailReturn(code.value)
+    return pending.url
+  }
+
+  onUnmounted(() => {
+    revision++
+    pending?.close()
+  })
 
   async function check() {
     const request = ++revision
@@ -20,7 +33,17 @@ export function useInvitationAcceptance() {
       step.value = 'unavailable'
       return
     }
-    if (!/^[a-f0-9]{64}$/.test(code.value)) {
+    const resume = route.query.resume
+    if (!code.value && typeof resume === 'string') {
+      step.value = 'checking'
+      if (!authReady.value) return
+      const original = user.value && await resumeInvitation(resume)
+      if (request !== revision) return
+      if (original) await router.replace({ path: '/invite', hash: '#code=' + original })
+      else step.value = 'return'
+      return
+    }
+    if (!validInvite.test(code.value)) {
       step.value = 'invalid'
       return
     }
@@ -40,6 +63,7 @@ export function useInvitationAcceptance() {
     try {
       await acceptAppInvite(client, code.value)
       await refreshTeacherProfile()
+      pending?.close()
       step.value = 'accepted'
     } catch (error) {
       const reason = errorCode(error)
@@ -59,7 +83,7 @@ export function useInvitationAcceptance() {
     if (step.value === 'accepted') await router.replace({ path: '/invite', hash: '' })
   }
 
-  watch(code, value => {
+  watch([code, () => route.query.resume, authReady], ([value]) => {
     if (!value && step.value === 'accepted') return
     authError.value = ''
     void check()
@@ -68,5 +92,5 @@ export function useInvitationAcceptance() {
     failure.value = ''
     if (step.value === 'accepted') step.value = 'invalid'
   })
-  return { step, failure, check, accept }
+  return { step, failure, check, accept, invitationRedirect }
 }

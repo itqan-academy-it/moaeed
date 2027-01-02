@@ -44,16 +44,10 @@ export function useAuth(client: DatabaseClient | null, onAccountChange: () => vo
     return authenticate(() => client.auth.signInWithPassword({ email, password }), 'تعذّر تسجيل الدخول. تحقق من بياناتك وحاول مرة أخرى.')
   }
 
-  function requestEmailCode(email: string, shouldCreateUser: boolean) {
+  function requestEmailLink(email: string, shouldCreateUser: boolean, emailRedirectTo: string) {
     if (!client) return false
-    return authenticate(() => client.auth.signInWithOtp({ email, options: { shouldCreateUser } }),
-      'تعذّر إرسال الرمز. تحقق من البريد الإلكتروني وحاول لاحقًا.')
-  }
-
-  function verifyEmailCode(email: string, token: string) {
-    if (!client) return false
-    return authenticate(() => client.auth.verifyOtp({ email, token, type: 'email' }),
-      'الرمز غير صحيح أو منتهي الصلاحية. تحقق منه أو اطلب رمزًا جديدًا.')
+    return authenticate(() => client.auth.signInWithOtp({ email, options: { shouldCreateUser, emailRedirectTo } }),
+      'تعذّر إرسال رابط الدخول. تحقق من البريد الإلكتروني وحاول لاحقًا.')
   }
 
   function signOut() {
@@ -64,5 +58,5 @@ export function useAuth(client: DatabaseClient | null, onAccountChange: () => vo
     }, 'تعذّر تسجيل الخروج. حاول مرة أخرى.')
   }
 
-  return { user, authReady, authBusy, authError, signIn, signOut, requestEmailCode, verifyEmailCode }
+  return { user, authReady, authBusy, authError, signIn, signOut, requestEmailLink }
 }

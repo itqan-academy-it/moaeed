@@ -20,14 +20,16 @@ The teacher menu issues, renews and revokes application invitations independentl
 
 The link format is `/invite#code=...`. The fragment stays out of HTTP requests. The directory keeps the raw link only while the invitation dialog is open.
 
-## Enabling email codes
+## Email links
 
-1. Apply both teacher account migrations in order. The second migration adds a public availability check that returns only a boolean. Final acceptance still requires the signed-in user's verified email and the original single-use code.
-2. In Supabase Auth enable email sign-in, new user registration and email confirmation. In both the **Confirm signup** and **Magic Link** templates include the numeric code using `{{ .Token }}`. For example, use `<p>رمز الدخول إلى أكاديمية إتقان هو <strong>{{ .Token }}</strong></p>`. This affects other clients using these project templates.
-3. Deploy the client build and ensure the host serves the app for direct navigation to `/invite`. Generate links from the intended public origin. The teacher should enter the email code on the original invitation page, check the signed-in address and confirm the link.
-4. Test with a new address and an existing account. Verify that a different address cannot claim a bound invite, the correct address can retry, and the URL fragment disappears on success. Check that a second visit to the original URL reports an unavailable invitation.
+Enable email sign-in, signup and email confirmation in Supabase Auth. Keep the confirmation and magic link templates configured with `{{ .ConfirmationURL }}`. Set the Site URL to the published app and allow its `/login` and `/invite?resume=…` redirects. Serve both paths on direct navigation. Create invitation links from the public app origin.
 
-Returning teachers can choose email code login on `/login`. That form requests codes only for existing users. Password sign-in remains available. Account creation and teacher linking are separate operations. Receiving an email code does not grant teaching or administration permissions.
+1. Open the original teacher invitation and request a sign-in email. Keep the invitation tab open.
+2. Open the newest email link in the same browser. The redirect carries a random ID, never the invitation code. For up to one hour the original tab can restore the code from session storage or answer a same-origin BroadcastChannel request from a new tab.
+3. If the original tab closed or the email opened elsewhere, reopen the original invitation in the signed-in browser.
+4. Check the displayed address and confirm linking. Supabase rechecks the verified address and single-use invitation. After success the page removes the fragment. Test wrong addresses, revoked invitations and reuse separately.
+
+Returning teachers can use the email link on `/login` for existing accounts or sign in with a password. Signing in alone grants no teacher or administration permissions.
 
 ## Teacher portal
 

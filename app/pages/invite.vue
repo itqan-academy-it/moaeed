@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import EmailCodeForm from '~/features/auth/components/EmailCodeForm.vue'
+import EmailLinkForm from '~/features/auth/components/EmailLinkForm.vue'
 import { useInvitationAcceptance } from '~/features/teacher-invitations/composables/useInvitationAcceptance'
 
 const { user, authReady, authBusy, authError, signOut, saving, teacherProfile, ready, profileUnavailable, refreshTeacherProfile } = useWorkspace().state
-const { step, failure, check, accept } = useInvitationAcceptance()
+const { step, failure, check, accept, invitationRedirect } = useInvitationAcceptance()
 </script>
 
 <template>
   <main class="workspace route-panel login-panel">
     <h1>دعوة المعلّم</h1>
     <div class="account-form">
-      <p v-if="step === 'invalid'" role="alert">
+      <template v-if="step === 'return'">
+        <p v-if="user" role="status">تم تسجيل الدخول بحساب <bdi>{{ user.email }}</bdi>. عُد إلى صفحة الدعوة المفتوحة أو افتح رابط دعوة المعلّم الأصلي في هذا المتصفح لتأكيد الربط.</p>
+        <p v-else role="alert">تعذّر تسجيل الدخول. افتح دعوة المعلّم الأصلية واطلب رابط دخول جديدًا.</p>
+      </template>
+      <p v-else-if="step === 'invalid'" role="alert">
         الرابط غير صالح أو انتهت صلاحيته أو استُخدم من قبل. اطلب دعوة جديدة من الإدارة.
       </p>
       <template v-else-if="step === 'unavailable'">
@@ -29,7 +33,7 @@ const { step, failure, check, accept } = useInvitationAcceptance()
       </template>
       <template v-else>
         <p>أدخل البريد الإلكتروني المخصّص للدعوة لتسجيل الدخول أو إنشاء حساب جديد.</p>
-        <EmailCodeForm registration />
+        <EmailLinkForm :invitation-redirect="invitationRedirect" />
       </template>
       <AppButton v-if="step === 'accepted' && profileUnavailable" @click="refreshTeacherProfile">إعادة تحميل حساب المعلّم</AppButton>
       <AppButton v-if="step === 'accepted' && ready && teacherProfile" to="/my-sessions">عرض حلقاتي</AppButton>

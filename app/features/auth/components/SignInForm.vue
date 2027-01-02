@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { Eye, EyeOff, KeyRound, Mail } from 'lucide-vue-next'
-import EmailCodeForm from './EmailCodeForm.vue'
+import EmailLinkForm from './EmailLinkForm.vue'
 
 const { authBusy, authError, signIn } = useWorkspace().state
 const email = ref('')
 const password = ref('')
 const visible = ref(false)
-const useCode = ref(false)
+const useLink = ref(false)
 
-function selectMethod(code: boolean) {
-  if (code === useCode.value || authBusy.value) return
-  useCode.value = code
+function selectMethod(link: boolean) {
+  if (link === useLink.value || authBusy.value) return
+  useLink.value = link
   authError.value = ''
   password.value = ''
   visible.value = false
@@ -29,14 +29,14 @@ async function logIn() {
     </header>
     <div class="login-body">
       <div class="methods" role="group" aria-label="طريقة تسجيل الدخول">
-        <UButton type="button" variant="ghost" :aria-pressed="!useCode" :disabled="authBusy" @click="selectMethod(false)">
+        <UButton type="button" variant="ghost" :aria-pressed="!useLink" :disabled="authBusy" @click="selectMethod(false)">
           <KeyRound :size="17" aria-hidden="true" /> كلمة المرور
         </UButton>
-        <UButton type="button" variant="ghost" :aria-pressed="useCode" :disabled="authBusy" @click="selectMethod(true)">
-          <Mail :size="17" aria-hidden="true" /> رمز بالبريد
+        <UButton type="button" variant="ghost" :aria-pressed="useLink" :disabled="authBusy" @click="selectMethod(true)">
+          <Mail :size="17" aria-hidden="true" /> رابط بالبريد
         </UButton>
       </div>
-      <EmailCodeForm v-if="useCode" v-model:email="email" />
+      <EmailLinkForm v-if="useLink" v-model:email="email" />
       <form v-else class="account-form" @submit.prevent="logIn">
         <UFormField label="البريد الإلكتروني" name="email" required>
           <UInput v-model="email" type="email" dir="ltr" autocomplete="username" placeholder="name@example.com"
